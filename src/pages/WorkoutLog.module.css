@@ -1,0 +1,86 @@
+.page {
+  padding: var(--space-lg) var(--space-md);
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.logList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.logCard {
+  padding: 0;
+  overflow: hidden;
+}
+
+.logContent {
+  padding: var(--space-md);
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.logContent:hover {
+  background: var(--color-surface-hover);
+}
+
+.logHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-xs);
+}
+
+.logDate {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.logDay {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.exerciseNames {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+  margin-bottom: var(--space-xs);
+}
+
+.logStats {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.stat {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+}
+
+.statDivider {
+  font-size: var(--text-xs);
+  color: var(--color-border-strong);
+}
+
+.logActions {
+  padding: var(--space-xs) var(--space-md);
+  border-top: var(--glass-border);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.confirmRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.confirmText {
+  font-size: var(--text-xs);
+  color: var(--color-danger);
+  font-weight: 600;
+}

@@ -1,0 +1,135 @@
+.page {
+  padding: var(--space-lg) var(--space-md);
+  max-width: 600px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+/* Header */
+.header {
+  margin-bottom: var(--space-xs);
+}
+
+.greeting {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+  line-height: 1.1;
+  margin-bottom: var(--space-xs);
+}
+
+.date {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+/* Today's plan */
+.todayCard {
+  padding: var(--space-lg);
+}
+
+.todayHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-md);
+}
+
+.todayTitle {
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+}
+
+.exerciseList {
+  display: flex;
+  flex-direction: column;
+}
+
+.exerciseItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-sm) 0;
+  border-bottom: var(--glass-border);
+}
+
+.exerciseItem:last-child {
+  border-bottom: none;
+}
+
+.exerciseName {
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.exerciseSets {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+}
+
+.restDay {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  padding: var(--space-sm) 0;
+}
+
+/* Recent workouts */
+.recentSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.recentSectionHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.sectionTitle {
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+}
+
+.recentList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.recentCard {
+  padding: var(--space-md);
+  cursor: pointer;
+}
+
+.recentHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-xs);
+}
+
+.recentDate {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.recentCount {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+}
+
+.recentExercises {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
