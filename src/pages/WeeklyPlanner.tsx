@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { ChevronLeft, ChevronRight, Moon } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import type { Route } from '../hooks/useRouter';
 import type {
@@ -8,19 +9,23 @@ import type {
   WeeklySchedule,
   ExerciseDefinition,
 } from '../types';
-import { DAY_NAMES, MAX_EXERCISES_PER_DAY } from '../types';
+import { DAY_NAMES } from '../types';
+import { MAX_EXERCISES_PER_DAY, DEFAULT_SETS, DEFAULT_TARGET_REPS, MAX_PRESETS, SAVE_TOAST_DURATION_MS } from '../constants';
 import {
   getCurrentWeekId,
   getNextWeekId,
+  getPreviousWeekId,
   getWeekDates,
   formatDate,
   generateId,
   isCurrentWeek,
+  getISOWeekNumber,
+  getMaxPlanningWeekId,
+  getMinViewingWeekId,
+  isDayInPast,
 } from '../utils/dates';
 import {
   Button,
-  Input,
-  Card,
   SectionHeader,
   EmptyState,
   Badge,
@@ -33,12 +38,6 @@ import styles from './WeeklyPlanner.module.css';
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-function getPreviousWeekId(weekId: string): string {
-  const d = new Date(weekId + 'T00:00:00');
-  d.setDate(d.getDate() - 7);
-  return d.toISOString().split('T')[0];
-}
 
 function createEmptyDays(): DayPlan[] {
   return Array.from({ length: 7 }, (_, i) => ({
@@ -83,27 +82,34 @@ const WeeklyPlanner: React.FC<WeeklyPlannerProps> = ({ navigate, params }) => {
     saveSchedule,
     getScheduleByWeekId,
     getAllExercises,
-    addCustomExercise,
     savePreset,
   } = useApp();
 
   // ---- State ----
   const [weekId, setWeekId] = useState<string>(
-    params.weekId || getCurrentWeekId()
+    params.weekId || sessionStorage.getItem('plannerWeekId') || getCurrentWeekId()
   );
-  const [selectedDay, setSelectedDay] = useState<number>(0);
+  const [selectedDay, setSelectedDay] = useState<number>(() => {
+    const wId = params.weekId || sessionStorage.getItem('plannerWeekId') || getCurrentWeekId();
+    if (isCurrentWeek(wId)) {
+      const jsDay = new Date().getDay();
+      return jsDay === 0 ? 6 : jsDay - 1;
+    }
+    return 0;
+  });
   const [days, setDays] = useState<DayPlan[]>(createEmptyDays());
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [scheduleId, setScheduleId] = useState<string | null>(null);
+  const isUserMutation = useRef(false);
+  const isFirstRender = useRef(true);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const presetApplied = useRef(false);
 
   // Add-exercise form state
   const [selectedExerciseId, setSelectedExerciseId] = useState('');
-  const [numSets, setNumSets] = useState(3);
-  const [targetReps, setTargetReps] = useState('8-10');
+  const [numSets, setNumSets] = useState(DEFAULT_SETS);
+  const [targetReps, setTargetReps] = useState<number>(DEFAULT_TARGET_REPS);
   const [targetWeight, setTargetWeight] = useState('');
-
-  // Copy day state
-  const [copySourceDay, setCopySourceDay] = useState(0);
 
   // ---- Derived ----
   const allExercises = useMemo(() => getAllExercises(), [getAllExercises]);
@@ -124,9 +130,49 @@ const WeeklyPlanner: React.FC<WeeklyPlannerProps> = ({ navigate, params }) => {
     [days]
   );
 
+  const weekIsEmpty = dayData.every((c) => c === 0);
+  const weekHasExercises = !weekIsEmpty;
+
+  // Days that have exercises and aren't the currently selected day
+  const daysWithExercises = useMemo(
+    () =>
+      days
+        .map((d, i) => ({ index: i, count: d.exercises.length }))
+        .filter((d) => d.index !== selectedDay && d.count > 0),
+    [days, selectedDay]
+  );
+
+  // ---- Planning constraints ----
+  const maxWeekId = useMemo(() => getMaxPlanningWeekId(), []);
+  const minWeekId = useMemo(() => getMinViewingWeekId(), []);
+  const dayIsReadOnly = useMemo(
+    () => isDayInPast(weekId, selectedDay),
+    [weekId, selectedDay]
+  );
+  const canGoBack = weekId > minWeekId;
+  const canGoForward = weekId < maxWeekId;
+  const onCurrentWeek = isCurrentWeek(weekId);
+  // ---- Toast ----
+  const showToast = useCallback((msg: string) => {
+    clearTimeout(toastTimer.current);
+    setToastMessage(msg);
+    toastTimer.current = setTimeout(() => setToastMessage(null), SAVE_TOAST_DURATION_MS);
+  }, []);
+
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
+
+  // Persist viewed week so navigating away and back restores it
+  useEffect(() => {
+    sessionStorage.setItem('plannerWeekId', weekId);
+  }, [weekId]);
+
   // ---- Load schedule on weekId change ----
   const loadScheduleForWeek = useCallback(
     (wId: string) => {
+      if (presetApplied.current) {
+        presetApplied.current = false;
+        return;
+      }
       const existing = getScheduleByWeekId(wId);
       if (existing) {
         setDays(deepCloneDays(existing.days));
@@ -135,7 +181,6 @@ const WeeklyPlanner: React.FC<WeeklyPlannerProps> = ({ navigate, params }) => {
         setDays(createEmptyDays());
         setScheduleId(null);
       }
-      setHasUnsavedChanges(false);
     },
     [getScheduleByWeekId]
   );
@@ -144,32 +189,108 @@ const WeeklyPlanner: React.FC<WeeklyPlannerProps> = ({ navigate, params }) => {
     loadScheduleForWeek(weekId);
   }, [weekId, loadScheduleForWeek]);
 
-  // ---- Load preset if presetId param supplied ----
+  // ---- Apply preset (skips past days) ----
+  const applyPreset = useCallback(
+    (presetId: string) => {
+      const preset = presets.find((p) => p.id === presetId);
+      if (!preset) return;
+
+      const presetDays = deepCloneDays(preset.days);
+      // Read schedule from context directly — avoids stale `days` closure on mount
+      const currentSchedule = getScheduleByWeekId(weekId);
+      const baseDays = currentSchedule ? deepCloneDays(currentSchedule.days) : createEmptyDays();
+
+      const merged = baseDays.map((existing, i) => {
+        if (isDayInPast(weekId, i)) return existing;
+        const presetDay = presetDays.find((d) => d.dayOfWeek === i);
+        return presetDay ?? existing;
+      });
+
+      const filledCount = merged.filter(
+        (d, i) => !isDayInPast(weekId, i) && d.exercises.length > 0
+      ).length;
+
+      presetApplied.current = true;
+      isUserMutation.current = true;
+      setDays(merged);
+
+      if (filledCount > 0) {
+        showToast(`${filledCount} ${filledCount === 1 ? 'day' : 'days'} filled from preset`);
+      } else {
+        showToast('No upcoming days to fill from this preset');
+      }
+    },
+    [presets, weekId, getScheduleByWeekId, showToast]
+  );
+
+  // Apply preset on mount if presetId param supplied
   useEffect(() => {
     if (params.presetId) {
-      const preset = presets.find((p) => p.id === params.presetId);
-      if (preset) {
-        setDays(deepCloneDays(preset.days));
-        setHasUnsavedChanges(true);
-      }
+      applyPreset(params.presetId);
     }
-    // Only run on mount / when presetId changes
+    // Only run on mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params.presetId]);
+  }, []);
+
+  // ---- Auto-save ----
+  const persistSchedule = useCallback(
+    async (updatedDays: DayPlan[]) => {
+      const now = new Date().toISOString();
+      const id = scheduleId || generateId();
+      const schedule: WeeklySchedule = {
+        id,
+        weekId,
+        days: updatedDays,
+        createdAt: scheduleId ? (getScheduleByWeekId(weekId)?.createdAt ?? now) : now,
+        updatedAt: now,
+      };
+      await saveSchedule(schedule);
+      if (!scheduleId) setScheduleId(id);
+    },
+    [scheduleId, weekId, getScheduleByWeekId, saveSchedule]
+  );
+
+  useEffect(() => {
+    // Skip the first render — mount effects (load schedule, apply preset) set
+    // state via setDays, but those updates aren't visible in this closure yet.
+    // Firing here would persist the stale initial empty days.
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    if (isUserMutation.current) {
+      isUserMutation.current = false;
+      persistSchedule(days);
+    }
+  }, [days, persistSchedule]);
 
   // ---- Week navigation ----
-  const goToPreviousWeek = () => setWeekId((prev) => getPreviousWeekId(prev));
-  const goToNextWeek = () => setWeekId((prev) => getNextWeekId(prev));
+  const goToPreviousWeek = () => {
+    if (!canGoBack) return;
+    setWeekId((prev) => getPreviousWeekId(prev));
+  };
+  const goToNextWeek = () => {
+    if (!canGoForward) return;
+    setWeekId((prev) => getNextWeekId(prev));
+  };
+  const goToCurrentWeek = () => {
+    if (onCurrentWeek) return;
+    const currentWk = getCurrentWeekId();
+    setWeekId(currentWk);
+    // Auto-select today's day
+    const jsDay = new Date().getDay();
+    setSelectedDay(jsDay === 0 ? 6 : jsDay - 1);
+  };
 
   // ---- Day mutations ----
   const updateDay = useCallback(
     (dayIndex: number, exercises: PlannedExercise[]) => {
+      isUserMutation.current = true;
       setDays((prev) => {
         const next = [...prev];
         next[dayIndex] = { ...next[dayIndex], exercises };
         return next;
       });
-      setHasUnsavedChanges(true);
     },
     []
   );
@@ -198,37 +319,21 @@ const WeeklyPlanner: React.FC<WeeklyPlannerProps> = ({ navigate, params }) => {
   };
 
   // ---- Add exercise ----
-  const handleAddExercise = async () => {
+  const handleAddExercise = () => {
     if (currentExercises.length >= MAX_EXERCISES_PER_DAY) {
       alert(`Maximum of ${MAX_EXERCISES_PER_DAY} exercises per day.`);
       return;
     }
 
-    let exerciseId = selectedExerciseId;
-    let exerciseName = '';
-
-    // Check if the selected value is an existing exercise id or a custom name
     const existingExercise = allExercises.find((e) => e.id === selectedExerciseId);
-    if (existingExercise) {
-      exerciseId = existingExercise.id;
-      exerciseName = existingExercise.name;
-    } else if (selectedExerciseId.trim()) {
-      // It's a custom exercise name passed through from SearchSelect
-      exerciseName = selectedExerciseId.trim();
-      exerciseId = generateId();
-      const newExercise: ExerciseDefinition = {
-        id: exerciseId,
-        name: exerciseName,
-        category: 'compound',
-        isCustom: true,
-      };
-      await addCustomExercise(newExercise);
-    } else {
-      return; // nothing selected
-    }
+    if (!existingExercise) return;
+
+    const exerciseId = existingExercise.id;
+    const exerciseName = existingExercise.name;
 
     const sets: PlannedSet[] = Array.from({ length: Math.max(1, numSets) }, () => ({
-      targetReps: targetReps || '8-10',
+      targetReps: targetReps || DEFAULT_TARGET_REPS,
+
       targetWeight: targetWeight ? Number(targetWeight) : undefined,
     }));
 
@@ -247,25 +352,24 @@ const WeeklyPlanner: React.FC<WeeklyPlannerProps> = ({ navigate, params }) => {
     setTargetWeight('');
   };
 
-  // ---- Save schedule ----
-  const handleSaveSchedule = async () => {
-    const now = new Date().toISOString();
-    const schedule: WeeklySchedule = {
-      id: scheduleId || generateId(),
-      weekId,
-      days,
-      createdAt: scheduleId ? (getScheduleByWeekId(weekId)?.createdAt ?? now) : now,
-      updatedAt: now,
-    };
-    await saveSchedule(schedule);
-    setScheduleId(schedule.id);
-    setHasUnsavedChanges(false);
-  };
-
   // ---- Save as preset ----
+  const presetsAtLimit = presets.length >= MAX_PRESETS;
+
   const handleSaveAsPreset = async () => {
-    const name = prompt('Enter a name for this preset:');
+    if (presetsAtLimit) {
+      alert(`You can save up to ${MAX_PRESETS} presets. Delete one to make room.`);
+      return;
+    }
+    const name = prompt('Enter a name for this preset (letters, numbers, spaces only):');
     if (!name || !name.trim()) return;
+    if (!/^[a-zA-Z0-9 ]+$/.test(name.trim())) {
+      alert('Preset name can only contain letters, numbers, and spaces.');
+      return;
+    }
+    if (name.trim().length > 50) {
+      alert('Preset name must be at most 50 characters.');
+      return;
+    }
     const now = new Date().toISOString();
     await savePreset({
       id: generateId(),
@@ -278,42 +382,24 @@ const WeeklyPlanner: React.FC<WeeklyPlannerProps> = ({ navigate, params }) => {
   };
 
   // ---- Copy previous week ----
+  const prevWeekSchedule = useMemo(() => {
+    const prevId = getPreviousWeekId(weekId);
+    const schedule = getScheduleByWeekId(prevId);
+    if (!schedule) return null;
+    const hasExercises = schedule.days.some((d) => d.exercises.length > 0);
+    return hasExercises ? schedule : null;
+  }, [weekId, getScheduleByWeekId]);
+
   const handleCopyPreviousWeek = () => {
-    const prevWeekId = getPreviousWeekId(weekId);
-    const prevSchedule = getScheduleByWeekId(prevWeekId);
-    if (!prevSchedule) {
-      alert('No schedule found for the previous week.');
-      return;
-    }
-    if (
-      hasUnsavedChanges &&
-      !confirm('This will overwrite your current changes. Continue?')
-    ) {
-      return;
-    }
-    setDays(deepCloneDays(prevSchedule.days));
-    setHasUnsavedChanges(true);
+    if (!prevWeekSchedule) return;
+    isUserMutation.current = true;
+    setDays(deepCloneDays(prevWeekSchedule.days));
   };
 
   // ---- Copy day ----
-  const handleCopyDay = () => {
-    if (copySourceDay === selectedDay) {
-      alert('Source and destination days are the same.');
-      return;
-    }
-    const sourcePlan = days[copySourceDay];
-    if (!sourcePlan || sourcePlan.exercises.length === 0) {
-      alert(`${DAY_NAMES[copySourceDay]} has no exercises to copy.`);
-      return;
-    }
-    if (
-      currentExercises.length > 0 &&
-      !confirm(
-        `This will replace all exercises on ${DAY_NAMES[selectedDay]}. Continue?`
-      )
-    ) {
-      return;
-    }
+  const handleCopyFrom = (sourceDay: number) => {
+    const sourcePlan = days[sourceDay];
+    if (!sourcePlan || sourcePlan.exercises.length === 0) return;
     const copiedExercises: PlannedExercise[] = sourcePlan.exercises.map(
       (ex, i) => ({
         ...ex,
@@ -327,18 +413,12 @@ const WeeklyPlanner: React.FC<WeeklyPlannerProps> = ({ navigate, params }) => {
   // ---- Render ----
   return (
     <div className={styles.page}>
+      {toastMessage && <div className={styles.toast}>{toastMessage}</div>}
+
       {/* Header */}
       <SectionHeader
         title="Weekly Planner"
         subtitle="Plan your training week"
-        action={
-          hasUnsavedChanges ? (
-            <span className={styles.unsavedBadge}>
-              <span className={styles.unsavedDot} />
-              Unsaved
-            </span>
-          ) : null
-        }
       />
 
       {/* Week Selector */}
@@ -347,27 +427,42 @@ const WeeklyPlanner: React.FC<WeeklyPlannerProps> = ({ navigate, params }) => {
           type="button"
           className={styles.weekNavBtn}
           onClick={goToPreviousWeek}
+          disabled={!canGoBack}
           aria-label="Previous week"
         >
-          &#8592;
+          <ChevronLeft size={20} />
         </button>
         <div className={styles.weekInfo}>
           <p
             className={`${styles.weekLabel} ${
-              isCurrentWeek(weekId) ? styles.weekLabelCurrent : ''
+              onCurrentWeek ? styles.weekLabelCurrent : ''
             }`}
           >
-            {isCurrentWeek(weekId) ? 'This Week' : 'Week of'}
+            {onCurrentWeek ? 'This Week' : 'Week of'}
+            <span className={styles.weekNumber}>
+              {' '}
+              &middot; Week {getISOWeekNumber(weekId).week}/{getISOWeekNumber(weekId).totalWeeks}
+            </span>
           </p>
           <p className={styles.weekRange}>{weekRangeLabel(weekId)}</p>
+        <button
+          type="button"
+          className={`${styles.jumpToCurrentBtn} ${onCurrentWeek ? styles.jumpToCurrentBtnHidden : ''}`}
+          onClick={goToCurrentWeek}
+          tabIndex={onCurrentWeek ? -1 : undefined}
+          aria-hidden={onCurrentWeek}
+        >
+          ← &nbsp; Current Week
+        </button>
         </div>
         <button
           type="button"
           className={styles.weekNavBtn}
           onClick={goToNextWeek}
+          disabled={!canGoForward}
           aria-label="Next week"
         >
-          &#8594;
+          <ChevronRight size={20} />
         </button>
       </div>
 
@@ -395,129 +490,226 @@ const WeeklyPlanner: React.FC<WeeklyPlannerProps> = ({ navigate, params }) => {
 
       {/* Exercise List */}
       {currentExercises.length === 0 ? (
-        <EmptyState
-          title="Rest day?"
-          description={`No exercises planned for ${DAY_NAMES[selectedDay]}. Add exercises below or copy from another day.`}
-        />
-      ) : (
-        <div className={styles.exerciseList}>
-          {currentExercises.map((exercise, index) => {
-            const weightStr =
-              exercise.sets[0]?.targetWeight != null
-                ? `${exercise.sets[0].targetWeight} kg`
-                : undefined;
-            return (
-              <ExerciseRow
-                key={exercise.id}
-                exerciseName={exercise.exerciseName}
-                sets={exercise.sets.length}
-                reps={exercise.sets[0]?.targetReps ?? ''}
-                weight={weightStr}
-                order={exercise.order}
-                onMoveUp={() => moveExercise(-1, index)}
-                onMoveDown={() => moveExercise(1, index)}
-                onDelete={() => deleteExercise(index)}
-                isFirst={index === 0}
-                isLast={index === currentExercises.length - 1}
+        dayIsReadOnly ? (
+          <EmptyState
+            title="No exercises were planned"
+            description={`${DAY_NAMES[selectedDay]} is in the past and can't be edited.`}
+          />
+        ) : (
+          <div className={styles.emptyDayFlow}>
+            {/* Rest day indicator */}
+            {daysWithExercises.length > 0 ? (
+              <>
+                <div className={styles.restDayBanner}>
+                  <Moon size={16} />
+                  <span>Rest day</span>
+                </div>
+
+                <div className={styles.copyFromSection}>
+                  <span className={styles.copyFromLabel}>Copy from another day</span>
+                  <div className={styles.copyFromChips}>
+                    {daysWithExercises.map((d) => (
+                      <button
+                        key={d.index}
+                        type="button"
+                        className={styles.copyFromChip}
+                        onClick={() => handleCopyFrom(d.index)}
+                      >
+                        {DAY_NAMES[d.index].slice(0, 3)}
+                        <span className={styles.copyFromChipCount}>{d.count}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className={styles.divider}>
+                  <span className={styles.dividerLine} />
+                  <span className={styles.dividerText}>or add exercises</span>
+                  <span className={styles.dividerLine} />
+                </div>
+              </>
+            ) : (
+              <div className={styles.restDayHint}>
+                <Moon size={14} />
+                <span>No exercises planned yet</span>
+              </div>
+            )}
+
+            {/* Add exercise — inline in empty state */}
+            <div className={styles.addExerciseCard}>
+              <SearchSelect
+                options={exerciseOptions}
+                value={selectedExerciseId}
+                onChange={setSelectedExerciseId}
+                placeholder="Search exercises..."
               />
-            );
-          })}
-        </div>
+
+              <div className={styles.addConfigRow}>
+                <div className={styles.addConfigField}>
+                  <span className={styles.addConfigLabel}>Sets</span>
+                  <input
+                    type="number"
+                    className={styles.addConfigInput}
+                    min={1}
+                    max={20}
+                    value={numSets}
+                    onChange={(e) => setNumSets(Number(e.target.value) || 1)}
+                  />
+                </div>
+                <div className={styles.addConfigField}>
+                  <span className={styles.addConfigLabel}>Reps</span>
+                  <input
+                    type="number"
+                    className={styles.addConfigInput}
+                    min={1}
+                    max={100}
+                    value={targetReps}
+                    onChange={(e) => setTargetReps(Number(e.target.value) || 1)}
+                  />
+                </div>
+                <div className={styles.addConfigField}>
+                  <span className={styles.addConfigLabel}>Kg</span>
+                  <input
+                    type="number"
+                    className={styles.addConfigInput}
+                    min={0}
+                    step={0.5}
+                    placeholder="—"
+                    value={targetWeight}
+                    onChange={(e) => setTargetWeight(e.target.value)}
+                  />
+                </div>
+                <button
+                  type="button"
+                  className={styles.addBtn}
+                  disabled={
+                    !selectedExerciseId ||
+                    currentExercises.length >= MAX_EXERCISES_PER_DAY
+                  }
+                  onClick={handleAddExercise}
+                  aria-label="Add exercise"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          </div>
+        )
+      ) : (
+        <>
+          <div className={styles.exerciseList}>
+            {dayIsReadOnly && (
+              <p className={styles.readOnlyNotice}>
+                This day is in the past and can't be edited.
+              </p>
+            )}
+            {currentExercises.map((exercise, index) => {
+              const weightStr =
+                exercise.sets[0]?.targetWeight != null
+                  ? `${exercise.sets[0].targetWeight} kg`
+                  : undefined;
+              return (
+                <ExerciseRow
+                  key={exercise.id}
+                  exerciseName={exercise.exerciseName}
+                  sets={exercise.sets.length}
+                  reps={exercise.sets[0]?.targetReps ?? 0}
+                  weight={weightStr}
+                  order={exercise.order}
+                  onMoveUp={() => moveExercise(-1, index)}
+                  onMoveDown={() => moveExercise(1, index)}
+                  onDelete={() => deleteExercise(index)}
+                  isFirst={index === 0}
+                  isLast={index === currentExercises.length - 1}
+                  readOnly={dayIsReadOnly}
+                />
+              );
+            })}
+          </div>
+
+          {/* Add more exercises — compact form below list */}
+          {!dayIsReadOnly && (
+            <div className={styles.addExerciseCard}>
+              <SearchSelect
+                options={exerciseOptions}
+                value={selectedExerciseId}
+                onChange={setSelectedExerciseId}
+                placeholder="Search exercises..."
+              />
+
+              <div className={styles.addConfigRow}>
+                <div className={styles.addConfigField}>
+                  <span className={styles.addConfigLabel}>Sets</span>
+                  <input
+                    type="number"
+                    className={styles.addConfigInput}
+                    min={1}
+                    max={20}
+                    value={numSets}
+                    onChange={(e) => setNumSets(Number(e.target.value) || 1)}
+                  />
+                </div>
+                <div className={styles.addConfigField}>
+                  <span className={styles.addConfigLabel}>Reps</span>
+                  <input
+                    type="number"
+                    className={styles.addConfigInput}
+                    min={1}
+                    max={100}
+                    value={targetReps}
+                    onChange={(e) => setTargetReps(Number(e.target.value) || 1)}
+                  />
+                </div>
+                <div className={styles.addConfigField}>
+                  <span className={styles.addConfigLabel}>Kg</span>
+                  <input
+                    type="number"
+                    className={styles.addConfigInput}
+                    min={0}
+                    step={0.5}
+                    placeholder="—"
+                    value={targetWeight}
+                    onChange={(e) => setTargetWeight(e.target.value)}
+                  />
+                </div>
+                <button
+                  type="button"
+                  className={styles.addBtn}
+                  disabled={
+                    !selectedExerciseId ||
+                    currentExercises.length >= MAX_EXERCISES_PER_DAY
+                  }
+                  onClick={handleAddExercise}
+                  aria-label="Add exercise"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          )}
+        </>
       )}
 
-      {/* Add Exercise Form */}
-      <div className={styles.addForm}>
-        <p className={styles.addFormTitle}>Add Exercise</p>
-
-        <SearchSelect
-          label="Exercise"
-          options={exerciseOptions}
-          value={selectedExerciseId}
-          onChange={setSelectedExerciseId}
-          placeholder="Search exercises..."
-        />
-
-        <div className={styles.addFormRow}>
-          <Input
-            label="Sets"
-            type="number"
-            min={1}
-            max={20}
-            value={numSets}
-            onChange={(e) => setNumSets(Number(e.target.value) || 1)}
-          />
-          <Input
-            label="Target Reps"
-            type="text"
-            placeholder="e.g. 8-10"
-            value={targetReps}
-            onChange={(e) => setTargetReps(e.target.value)}
-          />
-          <Input
-            label="Weight (kg)"
-            type="number"
-            min={0}
-            step={0.5}
-            placeholder="Optional"
-            value={targetWeight}
-            onChange={(e) => setTargetWeight(e.target.value)}
-          />
-        </div>
-
-        <Button
-          onClick={handleAddExercise}
-          disabled={
-            !selectedExerciseId ||
-            currentExercises.length >= MAX_EXERCISES_PER_DAY
-          }
-        >
-          Add Exercise
-        </Button>
-      </div>
-
-      {/* Copy Day */}
-      <Card>
-        <div className={styles.copyDaySection}>
-          <span className={styles.copyDayLabel}>Copy from:</span>
-          <select
-            className={styles.copyDaySelect}
-            value={copySourceDay}
-            onChange={(e) => setCopySourceDay(Number(e.target.value))}
-          >
-            {DAY_NAMES.map((name, i) => (
-              <option key={name} value={i}>
-                {name}
-                {days[i].exercises.length > 0
-                  ? ` (${days[i].exercises.length})`
-                  : ''}
-              </option>
-            ))}
-          </select>
-          <Button variant="secondary" size="sm" onClick={handleCopyDay}>
-            Copy to {DAY_NAMES[selectedDay]}
+      {/* Week actions — mutually exclusive groups */}
+      {!dayIsReadOnly && weekIsEmpty && (
+        <div className={styles.weekActions}>
+          {prevWeekSchedule && (
+            <Button variant="secondary" size="sm" onClick={handleCopyPreviousWeek}>
+              Copy Previous Week
+            </Button>
+          )}
+          <Button variant="secondary" size="sm" onClick={() => navigate('presets')}>
+            Apply Preset
           </Button>
         </div>
-      </Card>
-
-      {/* Toolbar */}
-      <div className={styles.toolbar}>
-        <Button variant="secondary" size="sm" onClick={handleCopyPreviousWeek}>
-          Copy Previous Week
-        </Button>
-        <Button variant="ghost" size="sm" onClick={() => navigate('presets')}>
-          Manage Presets
-        </Button>
-      </div>
-
-      {/* Footer Save Actions */}
-      <div className={styles.footerActions}>
-        <Button onClick={handleSaveSchedule} disabled={!hasUnsavedChanges}>
-          Save Schedule
-        </Button>
-        <Button variant="secondary" onClick={handleSaveAsPreset}>
-          Save as Preset
-        </Button>
-      </div>
+      )}
+      {weekHasExercises && (
+        <div className={styles.weekActions}>
+          <Button variant="secondary" size="sm" onClick={handleSaveAsPreset} disabled={presetsAtLimit}>
+            Save Preset {presetsAtLimit ? `(${MAX_PRESETS}/${MAX_PRESETS})` : ''}
+          </Button>
+        </div>
+      )}
     </div>
   );
 };

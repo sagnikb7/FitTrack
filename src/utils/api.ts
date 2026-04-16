@@ -1,5 +1,7 @@
-const AUTH_BASE = '/api/auth';
-const DATA_BASE = '/api/data';
+import { API_AUTH_BASE, API_DATA_BASE } from '../config';
+
+const AUTH_BASE = API_AUTH_BASE;
+const DATA_BASE = API_DATA_BASE;
 
 interface ApiResponse<T = unknown> {
   data?: T;
@@ -51,17 +53,6 @@ export const authApi = {
   me: () =>
     authRequest('/me'),
 
-  completeOnboarding: (data: {
-    firstName: string;
-    lastName: string;
-    dob: string;
-    gender: string;
-  }) =>
-    authRequest('/onboarding', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    }),
-
   forgotPassword: (email: string) =>
     authRequest('/forgot-password', {
       method: 'POST',
@@ -77,9 +68,21 @@ export const authApi = {
 
 // --- Data API (replaces IndexedDB) ---
 
-import type { UserProfile, ExerciseDefinition, WeeklySchedule, WeeklyPreset, WorkoutLogEntry } from '../types';
+import type { UserProfile, WeeklySchedule, WeeklyPreset, WorkoutLogEntry } from '../types';
 
 export const dataApi = {
+  // Onboarding
+  completeOnboarding: (data: {
+    firstName: string;
+    lastName: string;
+    dob: string;
+    gender: string;
+  }) =>
+    dataRequest('/profile/onboarding', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
   // Profile
   getProfile: () =>
     dataRequest<UserProfile>('/profile'),
@@ -89,19 +92,6 @@ export const dataApi = {
       method: 'PUT',
       body: JSON.stringify(profile),
     }),
-
-  // Custom exercises
-  getCustomExercises: () =>
-    dataRequest<ExerciseDefinition[]>('/exercises'),
-
-  createCustomExercise: (exercise: { name: string; category: string }) =>
-    dataRequest<ExerciseDefinition>('/exercises', {
-      method: 'POST',
-      body: JSON.stringify(exercise),
-    }),
-
-  deleteCustomExercise: (id: string) =>
-    dataRequest<void>(`/exercises/${id}`, { method: 'DELETE' }),
 
   // Schedules
   getSchedules: () =>
@@ -130,8 +120,13 @@ export const dataApi = {
     dataRequest<void>(`/presets/${id}`, { method: 'DELETE' }),
 
   // Workout logs
-  getWorkoutLogs: () =>
-    dataRequest<WorkoutLogEntry[]>('/workout-logs'),
+  getWorkoutLogs: (range?: { from?: string; to?: string }) => {
+    const params = new URLSearchParams();
+    if (range?.from) params.set('from', range.from);
+    if (range?.to) params.set('to', range.to);
+    const qs = params.toString();
+    return dataRequest<WorkoutLogEntry[]>(`/workout-logs${qs ? `?${qs}` : ''}`);
+  },
 
   saveWorkoutLog: (entry: Omit<WorkoutLogEntry, 'id' | 'createdAt'> & { id?: string }) =>
     dataRequest<WorkoutLogEntry>('/workout-logs', {

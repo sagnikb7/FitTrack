@@ -1,25 +1,24 @@
 import { Router } from 'express';
 import WorkoutLog from '../models/WorkoutLog.js';
 import { workoutLogSchema } from '../validation/schemas.js';
-
-function validate(schema) {
-  return (req, res, next) => {
-    const { error, value } = schema.validate(req.body, { abortEarly: false, stripUnknown: true });
-    if (error) {
-      const messages = error.details.map((d) => d.message);
-      return res.status(400).json({ error: messages.join(', ') });
-    }
-    req.body = value;
-    next();
-  };
-}
+import { validate } from '../validation/helper.js';
+import { RECORD_WORKOUT_WINDOW_DAYS } from '../../constants.js';
 
 const router = Router();
 
-// GET /api/data/workout-logs
+// GET /api/data/workout-logs?from=YYYY-MM-DD&to=YYYY-MM-DD
 router.get('/', async (req, res) => {
   try {
-    const logs = await WorkoutLog.find({ userId: req.user._id }).sort({ date: -1 });
+    const query = { userId: req.user._id };
+
+    const { from, to } = req.query;
+    if (from || to) {
+      query.date = {};
+      if (from) query.date.$gte = from;
+      if (to) query.date.$lte = to;
+    }
+
+    const logs = await WorkoutLog.find(query).sort({ date: -1 });
     res.json(logs.map((l) => l.toJSON()));
   } catch {
     res.status(500).json({ error: 'Server error' });
@@ -30,6 +29,21 @@ router.get('/', async (req, res) => {
 router.post('/', validate(workoutLogSchema), async (req, res) => {
   try {
     const { date, dayOfWeek, exercises, notes, startedAt, completedAt } = req.body;
+
+    // Enforce date window: no future dates, no older than RECORD_WORKOUT_WINDOW_DAYS
+    const logDate = new Date(date + 'T00:00:00');
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const minDate = new Date(today);
+    minDate.setDate(minDate.getDate() - RECORD_WORKOUT_WINDOW_DAYS);
+
+    if (logDate > today) {
+      return res.status(400).json({ error: 'Cannot record a workout in the future' });
+    }
+    if (logDate < minDate) {
+      return res.status(400).json({ error: `Cannot record a workout older than ${RECORD_WORKOUT_WINDOW_DAYS} days` });
+    }
+
     const log = await WorkoutLog.create({
       userId: req.user._id,
       date,

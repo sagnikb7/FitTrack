@@ -3,8 +3,10 @@ import express from 'express';
 import cors from 'cors';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { connectDB } from './core/db.js';
 import { configureAuth } from './auth/index.js';
 import { configureMainRoutes } from './main/index.js';
+import { GENDERS } from './constants.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -25,21 +27,33 @@ if (!isProd) {
   );
 }
 
-// Auth module
-await configureAuth(app, {
+// Connect to database (before auth module)
+await connectDB(process.env.MONGO_URI);
+
+// Auth module with app-specific user fields
+const User = configureAuth(app, {
   mongoUri: process.env.MONGO_URI,
   sessionSecret: process.env.SESSION_SECRET,
   clientUrl: process.env.CLIENT_URL,
+  appName: 'FitTrack',
   smtp: {
     host: process.env.SMTP_HOST,
     port: process.env.SMTP_PORT,
     user: process.env.SMTP_USER,
     pass: process.env.SMTP_PASS,
   },
+  userFields: {
+    firstName: { type: String, trim: true, maxlength: 50, default: null },
+    lastName: { type: String, trim: true, maxlength: 50, default: null },
+    dob: { type: Date, default: null },
+    gender: { type: String, enum: [...GENDERS, null], default: null },
+    weight: { type: Number, default: null },
+    onboardingComplete: { type: Boolean, default: false },
+  },
 });
 
 // Data routes (schedules, exercises, presets, workout logs, profile)
-configureMainRoutes(app);
+configureMainRoutes(app, User);
 
 // Health check
 app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
   getWeekStartDate,
@@ -9,6 +10,7 @@ import {
 import { DAY_NAMES } from '../types';
 import type { RecordedExercise, RecordedSet, ExerciseDefinition } from '../types';
 import type { Route } from '../hooks/useRouter';
+import { EXERCISE_SEARCH_LIMIT, SAVE_TOAST_DURATION_MS, RECORD_WORKOUT_WINDOW_DAYS } from '../constants';
 import Button from '../components/ui/Button';
 import DatePicker from '../components/ui/DatePicker';
 import Input from '../components/ui/Input';
@@ -27,17 +29,11 @@ function getTodayStr(): string {
   return new Date().toISOString().split('T')[0];
 }
 
-function parseRepsTarget(targetReps: string): number | null {
-  // "8-10" => 8 (use lower bound), "12" => 12
-  const match = targetReps.match(/^(\d+)/);
-  return match ? parseInt(match[1], 10) : null;
-}
 
 const RecordWorkout: React.FC<RecordWorkoutProps> = ({ navigate }) => {
   const {
     getScheduleByWeekId,
     getAllExercises,
-    addCustomExercise,
     saveWorkoutLog,
   } = useApp();
 
@@ -53,8 +49,14 @@ const RecordWorkout: React.FC<RecordWorkoutProps> = ({ navigate }) => {
   const [showAddPanel, setShowAddPanel] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearchResults, setShowSearchResults] = useState(false);
-  const [customExerciseName, setCustomExerciseName] = useState('');
   const searchRef = useRef<HTMLDivElement>(null);
+
+  const today = useMemo(() => new Date(), []);
+  const minDate = useMemo(() => {
+    const d = new Date(today);
+    d.setDate(d.getDate() - RECORD_WORKOUT_WINDOW_DAYS);
+    return d;
+  }, [today]);
 
   const dayOfWeek = useMemo(() => getDayOfWeek(selectedDate), [selectedDate]);
   const dayName = DAY_NAMES[dayOfWeek];
@@ -79,7 +81,7 @@ const RecordWorkout: React.FC<RecordWorkoutProps> = ({ navigate }) => {
             completed: false,
             order: index,
             sets: pe.sets.map((ps) => ({
-              reps: parseRepsTarget(ps.targetReps),
+              reps: ps.targetReps,
               weight: ps.targetWeight ?? null,
               completed: false,
             })),
@@ -120,7 +122,7 @@ const RecordWorkout: React.FC<RecordWorkoutProps> = ({ navigate }) => {
           (ex.name.toLowerCase().includes(q) ||
             ex.category.toLowerCase().includes(q))
       )
-      .slice(0, 20);
+      .slice(0, EXERCISE_SEARCH_LIMIT);
   }, [searchQuery, allExercises, exercises]);
 
   const markDirty = useCallback(() => setIsDirty(true), []);
@@ -272,22 +274,6 @@ const RecordWorkout: React.FC<RecordWorkoutProps> = ({ navigate }) => {
     [exercises.length, markDirty]
   );
 
-  const addNewCustomExercise = useCallback(async () => {
-    const name = customExerciseName.trim();
-    if (!name) return;
-
-    const newDef: ExerciseDefinition = {
-      id: generateId(),
-      name,
-      category: 'compound',
-      isCustom: true,
-    };
-
-    await addCustomExercise(newDef);
-    addExerciseFromDefinition(newDef);
-    setCustomExerciseName('');
-  }, [customExerciseName, addCustomExercise, addExerciseFromDefinition]);
-
   // --- Save ---
   const handleSave = useCallback(async () => {
     if (exercises.length === 0) return;
@@ -312,7 +298,7 @@ const RecordWorkout: React.FC<RecordWorkoutProps> = ({ navigate }) => {
     setTimeout(() => {
       setShowSaved(false);
       navigate('log');
-    }, 1200);
+    }, SAVE_TOAST_DURATION_MS);
   }, [exercises, selectedDate, dayOfWeek, notes, startedAt, saveWorkoutLog, navigate]);
 
   // --- Discard ---
@@ -354,6 +340,8 @@ const RecordWorkout: React.FC<RecordWorkoutProps> = ({ navigate }) => {
             label="Date"
             value={selectedDate}
             onChange={(val) => setSelectedDate(val)}
+            minDate={minDate}
+            maxDate={today}
           />
         </div>
       </div>
@@ -414,7 +402,7 @@ const RecordWorkout: React.FC<RecordWorkoutProps> = ({ navigate }) => {
                   aria-label={`Remove ${exercise.exerciseName}`}
                   title="Remove exercise"
                 >
-                  &times;
+                  <X size={16} />
                 </button>
               </div>
 
@@ -518,7 +506,6 @@ const RecordWorkout: React.FC<RecordWorkoutProps> = ({ navigate }) => {
                     setShowAddPanel(false);
                     setSearchQuery('');
                     setShowSearchResults(false);
-                    setCustomExerciseName('');
                   }}
                 >
                   Cancel
@@ -563,26 +550,6 @@ const RecordWorkout: React.FC<RecordWorkoutProps> = ({ navigate }) => {
               )}
             </div>
 
-            {/* Or add custom */}
-            <div className={styles.addPanelActions}>
-              <span className={styles.orDivider}>or create custom:</span>
-              <Input
-                placeholder="Exercise name"
-                value={customExerciseName}
-                onChange={(e) => setCustomExerciseName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') addNewCustomExercise();
-                }}
-              />
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={addNewCustomExercise}
-                disabled={!customExerciseName.trim()}
-              >
-                Add
-              </Button>
-            </div>
           </div>
         )}
       </div>

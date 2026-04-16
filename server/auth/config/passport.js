@@ -1,9 +1,7 @@
 import passport from 'passport';
 import { Strategy as LocalStrategy } from 'passport-local';
-import bcrypt from 'bcrypt';
-import User from '../models/User.js';
 
-export function configurePassport() {
+export function configurePassport(User) {
   passport.use(
     new LocalStrategy(
       { usernameField: 'email' },
@@ -14,7 +12,7 @@ export function configurePassport() {
             return done(null, false, { message: 'Invalid email or password' });
           }
 
-          const isMatch = await bcrypt.compare(password, user.password);
+          const isMatch = await user.comparePassword(password);
           if (!isMatch) {
             return done(null, false, { message: 'Invalid email or password' });
           }

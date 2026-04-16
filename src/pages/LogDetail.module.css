@@ -1,6 +1,6 @@
 .page {
   padding: var(--space-lg) var(--space-md);
-  max-width: 600px;
+  max-width: var(--content-width);
   margin: 0 auto;
 }
 
@@ -123,7 +123,7 @@
 }
 
 .setsRowSkipped {
-  opacity: 0.5;
+  opacity: var(--opacity-disabled);
 }
 
 .setsCell {
@@ -181,4 +181,17 @@
 .notFoundText {
   font-size: var(--text-base);
   color: var(--color-text-secondary);
+}
+
+/* Desktop: wider viewport */
+@media (min-width: 768px) {
+  .page {
+    max-width: var(--content-width-wide);
+  }
+
+  .exerciseList {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-sm);
+  }
 }

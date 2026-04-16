@@ -9,6 +9,7 @@ import Card from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
 import SectionHeader from '../components/ui/SectionHeader';
 import EmptyState from '../components/ui/EmptyState';
+import { MAX_PRESETS } from '../constants';
 import styles from './Presets.module.css';
 
 interface PresetsProps {
@@ -126,7 +127,7 @@ const Presets: React.FC<PresetsProps> = ({ navigate }) => {
     <div className={styles.page}>
       <SectionHeader
         title="Presets"
-        subtitle={`${presets.length} saved ${presets.length === 1 ? 'template' : 'templates'}`}
+        subtitle={`${presets.length}/${MAX_PRESETS} saved`}
       />
 
       <div className={styles.presetList}>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { ChevronDown } from 'lucide-react';
 import styles from './Select.module.css';
 
 interface SelectOption {
@@ -37,7 +38,7 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             ))}
           </select>
           <span className={styles.chevron} aria-hidden="true">
-            &#9662;
+            <ChevronDown size={16} />
           </span>
         </div>
         {error && <p className={styles.error}>{error}</p>}

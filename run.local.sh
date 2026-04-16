@@ -12,12 +12,12 @@ fi
 
 if [ ! -d "$ROOT/server/node_modules" ]; then
   echo "Installing server dependencies..."
-  (cd "$ROOT/server" && npm install)
+  (cd "$ROOT/server" && pnpm install)
 fi
 
 if [ ! -d "$ROOT/node_modules" ]; then
   echo "Installing frontend dependencies..."
-  (cd "$ROOT" && npm install)
+  (cd "$ROOT" && pnpm install)
 fi
 
 # --- start both processes ---
@@ -31,16 +31,16 @@ cleanup() {
 trap cleanup SIGINT SIGTERM
 
 echo "Starting backend on :3001..."
-(cd "$ROOT/server" && node --watch index.js) &
+(cd "$ROOT" && node --watch server/index.js) &
 SERVER_PID=$!
 
 echo "Starting frontend on :5173..."
-(cd "$ROOT" && npm run dev -- --clearScreen false) &
+(cd "$ROOT" && pnpm run dev:client -- --clearScreen false) &
 VITE_PID=$!
 
 echo ""
 echo "  App     → http://localhost:5173"
-echo "  API     → http://localhost:3001/api/auth"
+echo "  API     → http://localhost:3001/api"
 echo "  Ctrl+C  → stop both"
 echo ""
 

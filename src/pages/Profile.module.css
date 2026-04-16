@@ -1,19 +1,21 @@
 .page {
   padding: var(--space-lg) var(--space-md);
-  max-width: 600px;
+  max-width: var(--content-width);
   margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
 }
 
 /* Onboarding header */
 .onboardingHeader {
   text-align: center;
-  margin-bottom: var(--space-2xl);
 }
 
 .onboardingTitle {
   font-family: var(--font-display);
   font-size: var(--text-3xl);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: var(--tracking-tight);
   line-height: 1;
   margin-bottom: var(--space-sm);
@@ -24,31 +26,122 @@
   color: var(--color-text-secondary);
 }
 
-/* Profile display */
+/* ========== Profile display ========== */
+
 .profileCard {
   padding: var(--space-xl);
-  margin-bottom: var(--space-lg);
+}
+
+/* Header: avatar + name + edit */
+.profileHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent-subtle);
+  border: 2px solid var(--color-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-glow);
+}
+
+.avatarText {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--color-accent);
+  letter-spacing: var(--tracking-tight);
+  line-height: 1;
+}
+
+.profileHeaderText {
+  flex: 1;
+  min-width: 0;
 }
 
 .profileName {
   font-family: var(--font-display);
-  font-size: var(--text-2xl);
+  font-size: var(--text-xl);
   font-weight: 700;
   letter-spacing: var(--tracking-tight);
-  line-height: 1.1;
-  margin-bottom: var(--space-lg);
+  line-height: 1.2;
+  margin: 0;
 }
 
+.memberSince {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  margin-top: var(--space-xs);
+}
+
+.editButton {
+  width: var(--touch-target-min);
+  height: var(--touch-target-min);
+  border-radius: var(--radius-full);
+  border: var(--glass-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  flex-shrink: 0;
+}
+
+.editButton:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+  border-color: var(--color-border-strong);
+}
+
+/* Divider */
+.divider {
+  height: 1px;
+  background: var(--color-border);
+  margin: var(--space-lg) 0;
+}
+
+/* Info grid */
 .infoGrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-md);
 }
 
 .infoItem {
   display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.infoIconWrap {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  border: var(--glass-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+.infoText {
+  display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: var(--space-2xs);
 }
 
 .infoLabel {
@@ -64,10 +157,29 @@
   font-weight: 500;
 }
 
-/* Form */
+.infoValueMono {
+  composes: infoValue;
+  font-family: var(--font-mono);
+}
+
+/* ========== Form (edit / onboarding) ========== */
+
+.formHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.formTitle {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+  margin: 0;
+}
+
 .formCard {
   padding: var(--space-xl);
-  margin-bottom: var(--space-lg);
 }
 
 .form {
@@ -78,8 +190,14 @@
 
 .formRow {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: var(--space-md);
+}
+
+@media (min-width: 481px) {
+  .formRow {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 .formActions {
@@ -88,43 +206,36 @@
   margin-top: var(--space-sm);
 }
 
-/* Success message */
-.successMessage {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-sm) var(--space-md);
+/* ========== Success message ========== */
+.toast {
+  position: fixed;
+  top: var(--space-lg);
+  left: 50%;
+  transform: translateX(-50%);
   background: var(--color-success-subtle);
+  backdrop-filter: blur(var(--glass-blur-heavy));
+  -webkit-backdrop-filter: blur(var(--glass-blur-heavy));
   color: var(--color-success);
   border: 1px solid var(--color-success);
+  padding: var(--space-sm) var(--space-lg);
   border-radius: var(--radius-md);
   font-size: var(--text-sm);
   font-weight: 600;
-  margin-bottom: var(--space-lg);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
-  animation: fadeIn 200ms ease;
+  z-index: var(--z-shell);
+  box-shadow: var(--shadow-lg);
+  animation: toastIn 0.3s ease-out;
 }
 
-@keyframes fadeIn {
+@keyframes toastIn {
   from {
     opacity: 0;
-    transform: translateY(-4px);
+    transform: translateX(-50%) translateY(-10px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateX(-50%) translateY(0);
   }
 }
 
-/* Logout */
-.logoutSection {
-  margin-top: var(--space-xl);
-}
-
-/* Edit button area */
-.editArea {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: var(--space-md);
-}
+/* ========== Logout ========== */
+.logoutSection {}

@@ -1,38 +1,51 @@
 import session from 'express-session';
 import MongoStore from 'connect-mongo';
 import passport from 'passport';
-import { connectDB } from '../core/db.js';
+import mongoose from 'mongoose';
 import { configurePassport } from './config/passport.js';
 import { configureMailer } from './utils/mailer.js';
 import { createAuthRoutes } from './routes/auth.routes.js';
 import { isAuthenticated } from './middleware/isAuthenticated.js';
-import User from './models/User.js';
+import { createUserSchema } from './models/User.js';
 
 /**
- * Configure the full auth module on an Express app.
+ * Configure the auth module on an Express app.
+ *
+ * Requires: MongoDB connection must be established before calling this.
  *
  * Usage:
  *   import { configureAuth } from './auth/index.js';
  *
- *   await configureAuth(app, {
- *     mongoUri: 'mongodb://localhost:27017/myapp',
+ *   await mongoose.connect(mongoUri);
+ *
+ *   const User = configureAuth(app, {
+ *     mongoUri: 'mongodb://localhost:27017/myapp', // for session store
  *     sessionSecret: 'keyboard-cat',
  *     clientUrl: 'http://localhost:5173',
- *     smtp: { host, port, user, pass },  // optional
- *     mountPath: '/api/auth',             // optional, default '/api/auth'
+ *     appName: 'MyApp',                            // optional, default 'App'
+ *     smtp: { host, port, user, pass },             // optional
+ *     mountPath: '/api/auth',                       // optional, default '/api/auth'
+ *     userFields: {                                 // optional, extend User schema
+ *       firstName: { type: String, default: null },
+ *     },
  *   });
+ *
+ * @returns {Model} The compiled User model
  */
-export async function configureAuth(app, options) {
+export function configureAuth(app, options) {
   const {
     mongoUri,
     sessionSecret,
     clientUrl = 'http://localhost:5173',
+    appName = 'App',
     smtp,
     mountPath = '/api/auth',
+    userFields = {},
   } = options;
 
-  // Connect to MongoDB
-  await connectDB(mongoUri);
+  // Create and compile User model with app-specific fields
+  const userSchema = createUserSchema(userFields);
+  const User = mongoose.model('User', userSchema);
 
   // Session with MongoDB store
   app.use(
@@ -51,7 +64,7 @@ export async function configureAuth(app, options) {
   );
 
   // Passport
-  configurePassport();
+  configurePassport(User);
   app.use(passport.initialize());
   app.use(passport.session());
 
@@ -61,8 +74,10 @@ export async function configureAuth(app, options) {
   }
 
   // Mount auth routes
-  const authRoutes = createAuthRoutes(clientUrl);
+  const authRoutes = createAuthRoutes(User, clientUrl, appName);
   app.use(mountPath, authRoutes);
+
+  return User;
 }
 
-export { isAuthenticated, User };
+export { isAuthenticated };

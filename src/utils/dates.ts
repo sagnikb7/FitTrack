@@ -3,6 +3,20 @@
  * Week starts on Monday (dayOfWeek 0) and ends on Sunday (dayOfWeek 6).
  */
 
+import { getISOWeek, getISOWeeksInYear } from 'date-fns';
+import { PLANNING_HORIZON_WEEKS, PAST_VIEWING_WEEKS } from '../config';
+
+/**
+ * Formats a Date using local date components as YYYY-MM-DD.
+ * Avoids timezone drift caused by toISOString() (which converts to UTC).
+ */
+function formatLocalDate(d: Date): string {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 /**
  * Returns Monday's date in ISO format (YYYY-MM-DD) for the week containing the given date.
  */
@@ -12,7 +26,7 @@ export function getWeekStartDate(date: Date): string {
   // Convert to Mon=0 system: Sun becomes 6, Mon becomes 0, etc.
   const diff = day === 0 ? 6 : day - 1;
   d.setDate(d.getDate() - diff);
-  return d.toISOString().split('T')[0];
+  return formatLocalDate(d);
 }
 
 /**
@@ -21,10 +35,11 @@ export function getWeekStartDate(date: Date): string {
  */
 export function getWeekDates(weekStartDate: string): string[] {
   const dates: string[] = [];
-  const start = new Date(weekStartDate + 'T00:00:00');
+  // Parse at noon UTC to avoid timezone/DST edge cases
+  const start = new Date(weekStartDate + 'T12:00:00Z');
   for (let i = 0; i < 7; i++) {
     const d = new Date(start);
-    d.setDate(d.getDate() + i);
+    d.setUTCDate(d.getUTCDate() + i);
     dates.push(d.toISOString().split('T')[0]);
   }
   return dates;
@@ -65,9 +80,28 @@ export function getCurrentWeekId(): string {
  * Returns the next week's start date given a weekId (Monday ISO date string).
  */
 export function getNextWeekId(weekId: string): string {
-  const d = new Date(weekId + 'T00:00:00');
-  d.setDate(d.getDate() + 7);
+  // Parse at noon UTC to avoid timezone/DST drift
+  const d = new Date(weekId + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() + 7);
   return d.toISOString().split('T')[0];
+}
+
+/**
+ * Returns the previous week's start date given a weekId (Monday ISO date string).
+ */
+export function getPreviousWeekId(weekId: string): string {
+  // Parse at noon UTC to avoid timezone/DST drift
+  const d = new Date(weekId + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() - 7);
+  return d.toISOString().split('T')[0];
+}
+
+/**
+ * Returns the ISO week number and total weeks in the year for a given weekId.
+ */
+export function getISOWeekNumber(weekId: string): { week: number; totalWeeks: number } {
+  const date = new Date(weekId + 'T12:00:00Z');
+  return { week: getISOWeek(date), totalWeeks: getISOWeeksInYear(date) };
 }
 
 /**
@@ -83,6 +117,36 @@ export function isCurrentWeek(weekId: string): boolean {
 export function isFutureWeek(weekId: string): boolean {
   const currentStart = getCurrentWeekId();
   return weekId > currentStart;
+}
+
+/**
+ * Returns the maximum allowed weekId for planning (4 weeks ahead of current week).
+ */
+export function getMaxPlanningWeekId(): string {
+  const d = new Date(getCurrentWeekId() + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() + PLANNING_HORIZON_WEEKS * 7);
+  return d.toISOString().split('T')[0];
+}
+
+/**
+ * Returns the minimum allowed weekId for viewing (PAST_VIEWING_WEEKS before current week).
+ */
+export function getMinViewingWeekId(): string {
+  const d = new Date(getCurrentWeekId() + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() - PAST_VIEWING_WEEKS * 7);
+  return d.toISOString().split('T')[0];
+}
+
+/**
+ * Returns true if a specific day in a given week is before today.
+ * dayOfWeek: 0=Monday..6=Sunday
+ */
+export function isDayInPast(weekId: string, dayOfWeek: number): boolean {
+  const dates = getWeekDates(weekId);
+  const dayDate = dates[dayOfWeek];
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  return dayDate < todayStr;
 }
 
 /**

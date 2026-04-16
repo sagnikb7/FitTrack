@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 
 const plannedSetSchema = new mongoose.Schema(
   {
-    targetReps: { type: String, required: true },
+    targetReps: { type: Number, required: true },
     targetWeight: { type: Number, default: undefined },
   },
   { _id: false }

@@ -13,6 +13,7 @@ export default function Onboarding() {
   const [lastName, setLastName] = useState('');
   const [dob, setDob] = useState('');
   const [gender, setGender] = useState('');
+  const [weight, setWeight] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -28,13 +29,14 @@ export default function Onboarding() {
     e.preventDefault();
     setError('');
 
-    if (!firstName.trim() || !lastName.trim() || !dob || !gender) {
+    const weightNum = parseFloat(weight);
+    if (!firstName.trim() || !lastName.trim() || !dob || !gender || !weight || isNaN(weightNum) || weightNum <= 0) {
       setError('All fields are required');
       return;
     }
 
     setLoading(true);
-    const err = await completeOnboarding({ firstName, lastName, dob, gender });
+    const err = await completeOnboarding({ firstName, lastName, dob, gender, weight: weightNum });
     if (err) {
       setError(err);
       setLoading(false);
@@ -85,6 +87,16 @@ export default function Onboarding() {
               options={genderOptions}
               value={gender}
               onChange={(e) => setGender(e.target.value)}
+              required
+            />
+            <Input
+              label="Weight (kg)"
+              type="number"
+              value={weight}
+              onChange={(e) => setWeight(e.target.value)}
+              placeholder="70"
+              min="1"
+              step="0.1"
               required
             />
             <div className={styles.submitArea}>

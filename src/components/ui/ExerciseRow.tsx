@@ -1,10 +1,11 @@
 import React from 'react';
+import { ArrowUp, ArrowDown, X } from 'lucide-react';
 import styles from './ExerciseRow.module.css';
 
 interface ExerciseRowProps {
   exerciseName: string;
   sets: number;
-  reps: string;
+  reps: number;
   weight?: string;
   order: number;
   onMoveUp?: () => void;
@@ -12,6 +13,7 @@ interface ExerciseRowProps {
   onDelete?: () => void;
   isFirst?: boolean;
   isLast?: boolean;
+  readOnly?: boolean;
 }
 
 const ExerciseRow: React.FC<ExerciseRowProps> = ({
@@ -25,6 +27,7 @@ const ExerciseRow: React.FC<ExerciseRowProps> = ({
   onDelete,
   isFirst = false,
   isLast = false,
+  readOnly = false,
 }) => {
   const detailParts = [`${sets} x ${reps}`];
   if (weight) {
@@ -38,37 +41,39 @@ const ExerciseRow: React.FC<ExerciseRowProps> = ({
         <span className={styles.name}>{exerciseName}</span>
         <span className={styles.details}>{detailParts.join(' - ')}</span>
       </div>
-      <div className={styles.actions}>
-        <button
-          type="button"
-          className={styles.iconBtn}
-          onClick={onMoveUp}
-          disabled={isFirst}
-          aria-label="Move up"
-          title="Move up"
-        >
-          &#8593;
-        </button>
-        <button
-          type="button"
-          className={styles.iconBtn}
-          onClick={onMoveDown}
-          disabled={isLast}
-          aria-label="Move down"
-          title="Move down"
-        >
-          &#8595;
-        </button>
-        <button
-          type="button"
-          className={styles.deleteBtn}
-          onClick={onDelete}
-          aria-label="Delete"
-          title="Delete"
-        >
-          &#215;
-        </button>
-      </div>
+      {!readOnly && (
+        <div className={styles.actions}>
+          <button
+            type="button"
+            className={styles.iconBtn}
+            onClick={onMoveUp}
+            disabled={isFirst}
+            aria-label="Move up"
+            title="Move up"
+          >
+            <ArrowUp size={16} />
+          </button>
+          <button
+            type="button"
+            className={styles.iconBtn}
+            onClick={onMoveDown}
+            disabled={isLast}
+            aria-label="Move down"
+            title="Move down"
+          >
+            <ArrowDown size={16} />
+          </button>
+          <button
+            type="button"
+            className={styles.deleteBtn}
+            onClick={onDelete}
+            aria-label="Delete"
+            title="Delete"
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
     </div>
   );
 };

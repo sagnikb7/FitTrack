@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import passport from 'passport';
-import User from '../models/User.js';
 import { isAuthenticated } from '../middleware/isAuthenticated.js';
 import { generateResetToken, hashToken } from '../utils/token.js';
 import { sendResetEmail } from '../utils/mailer.js';
@@ -9,24 +8,12 @@ import {
   loginSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
-  onboardingSchema,
 } from '../validation/schemas.js';
+import { validate } from '../validation/helper.js';
 
 const RESET_TOKEN_EXPIRY_MS = 60 * 60 * 1000; // 1 hour
 
-function validate(schema) {
-  return (req, res, next) => {
-    const { error, value } = schema.validate(req.body, { abortEarly: false, stripUnknown: true });
-    if (error) {
-      const messages = error.details.map((d) => d.message);
-      return res.status(400).json({ error: messages.join(', ') });
-    }
-    req.body = value;
-    next();
-  };
-}
-
-export function createAuthRoutes(clientUrl) {
+export function createAuthRoutes(User, clientUrl, appName) {
   const router = Router();
 
   // Register
@@ -84,23 +71,6 @@ export function createAuthRoutes(clientUrl) {
     res.json({ user: req.user.toSafeObject() });
   });
 
-  // Complete onboarding
-  router.post('/onboarding', isAuthenticated, validate(onboardingSchema), async (req, res) => {
-    try {
-      const { firstName, lastName, dob, gender } = req.body;
-
-      const user = await User.findByIdAndUpdate(
-        req.user._id,
-        { firstName, lastName, dob, gender, onboardingComplete: true },
-        { new: true, runValidators: true }
-      );
-
-      res.json({ user: user.toSafeObject() });
-    } catch {
-      res.status(500).json({ error: 'Server error' });
-    }
-  });
-
   // Forgot password
   router.post('/forgot-password', validate(forgotPasswordSchema), async (req, res) => {
     try {
@@ -118,7 +88,7 @@ export function createAuthRoutes(clientUrl) {
       await user.save();
 
       const resetUrl = `${clientUrl}/#/reset-password?token=${rawToken}`;
-      await sendResetEmail(user.email, resetUrl);
+      await sendResetEmail(user.email, resetUrl, appName);
 
       res.json({ message: 'If that email exists, a reset link has been sent' });
     } catch {

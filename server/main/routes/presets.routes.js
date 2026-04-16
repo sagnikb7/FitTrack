@@ -1,18 +1,8 @@
 import { Router } from 'express';
 import WeeklyPreset from '../models/WeeklyPreset.js';
 import { presetSchema } from '../validation/schemas.js';
-
-function validate(schema) {
-  return (req, res, next) => {
-    const { error, value } = schema.validate(req.body, { abortEarly: false, stripUnknown: true });
-    if (error) {
-      const messages = error.details.map((d) => d.message);
-      return res.status(400).json({ error: messages.join(', ') });
-    }
-    req.body = value;
-    next();
-  };
-}
+import { validate } from '../validation/helper.js';
+import { MAX_PRESETS } from '../../constants.js';
 
 const router = Router();
 
@@ -41,6 +31,10 @@ router.put('/', validate(presetSchema), async (req, res) => {
     }
 
     if (!preset) {
+      const count = await WeeklyPreset.countDocuments({ userId: req.user._id });
+      if (count >= MAX_PRESETS) {
+        return res.status(400).json({ error: `Maximum of ${MAX_PRESETS} presets allowed` });
+      }
       preset = await WeeklyPreset.create({
         name,
         days,

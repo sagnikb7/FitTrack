@@ -11,7 +11,7 @@ export function configureMailer({ host, port, user, pass }) {
   });
 }
 
-export async function sendResetEmail(to, resetUrl) {
+export async function sendResetEmail(to, resetUrl, appName = 'App') {
   if (!transporter) {
     console.warn('Mailer not configured — logging reset URL to console');
     console.log(`\n  Password reset link for ${to}:\n  ${resetUrl}\n`);
@@ -21,7 +21,7 @@ export async function sendResetEmail(to, resetUrl) {
   await transporter.sendMail({
     from: transporter.options.auth.user,
     to,
-    subject: 'Password Reset — FitTrack',
+    subject: `Password Reset — ${appName}`,
     html: `
       <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
         <h2>Reset your password</h2>

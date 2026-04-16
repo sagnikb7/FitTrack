@@ -1,92 +1,63 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcrypt';
-import { GENDERS } from '../../constants.js';
 
 const SALT_ROUNDS = 12;
+const SENSITIVE_FIELDS = ['password', 'resetToken', 'resetTokenExpiry', '__v'];
 
-const userSchema = new mongoose.Schema(
-  {
-    firstName: {
-      type: String,
-      trim: true,
-      maxlength: 50,
-      default: null,
+/**
+ * Create a User schema with optional extra fields.
+ *
+ * Base auth fields: email, password, resetToken, resetTokenExpiry, timestamps.
+ * Pass app-specific fields (e.g. firstName, dob) via `extraFields`.
+ */
+export function createUserSchema(extraFields = {}) {
+  const schema = new mongoose.Schema(
+    {
+      email: {
+        type: String,
+        required: [true, 'Email is required'],
+        unique: true,
+        lowercase: true,
+        trim: true,
+        match: [/^\S+@\S+\.\S+$/, 'Invalid email format'],
+      },
+      password: {
+        type: String,
+        required: [true, 'Password is required'],
+        minlength: [8, 'Password must be at least 8 characters'],
+      },
+      resetToken: {
+        type: String,
+        default: null,
+      },
+      resetTokenExpiry: {
+        type: Date,
+        default: null,
+      },
+      ...extraFields,
     },
-    lastName: {
-      type: String,
-      trim: true,
-      maxlength: 50,
-      default: null,
-    },
-    email: {
-      type: String,
-      required: [true, 'Email is required'],
-      unique: true,
-      lowercase: true,
-      trim: true,
-      match: [/^\S+@\S+\.\S+$/, 'Invalid email format'],
-    },
-    password: {
-      type: String,
-      required: [true, 'Password is required'],
-      minlength: [8, 'Password must be at least 8 characters'],
-    },
-    dob: {
-      type: Date,
-      default: null,
-    },
-    gender: {
-      type: String,
-      enum: [...GENDERS, null],
-      default: null,
-    },
-    weight: {
-      type: Number,
-      default: null,
-    },
-    onboardingComplete: {
-      type: Boolean,
-      default: false,
-    },
-    resetToken: {
-      type: String,
-      default: null,
-    },
-    resetTokenExpiry: {
-      type: Date,
-      default: null,
-    },
-  },
-  {
-    timestamps: true,
-  }
-);
+    { timestamps: true }
+  );
 
-userSchema.pre('save', async function (next) {
-  if (!this.isModified('password')) return next();
-  this.password = await bcrypt.hash(this.password, SALT_ROUNDS);
-  next();
-});
+  schema.pre('save', async function (next) {
+    if (!this.isModified('password')) return next();
+    this.password = await bcrypt.hash(this.password, SALT_ROUNDS);
+    next();
+  });
 
-userSchema.methods.comparePassword = function (candidatePassword) {
-  return bcrypt.compare(candidatePassword, this.password);
-};
-
-userSchema.methods.toSafeObject = function () {
-  return {
-    id: this._id,
-    firstName: this.firstName,
-    lastName: this.lastName,
-    email: this.email,
-    dob: this.dob,
-    gender: this.gender,
-    weight: this.weight,
-    onboardingComplete: this.onboardingComplete,
-    createdAt: this.createdAt,
-    updatedAt: this.updatedAt,
+  schema.methods.comparePassword = function (candidatePassword) {
+    return bcrypt.compare(candidatePassword, this.password);
   };
-};
 
-const User = mongoose.model('User', userSchema);
+  schema.methods.toSafeObject = function () {
+    const obj = this.toObject();
+    for (const field of SENSITIVE_FIELDS) {
+      delete obj[field];
+    }
+    obj.id = obj._id;
+    delete obj._id;
+    return obj;
+  };
 
-export default User;
+  return schema;
+}

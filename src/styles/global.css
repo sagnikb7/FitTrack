@@ -7,12 +7,14 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html {
   -webkit-text-size-adjust: 100%;
   -moz-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  touch-action: manipulation;
 }
 
 /* Body */
@@ -122,7 +124,7 @@ button {
 /* Selection */
 ::selection {
   background-color: var(--color-accent);
-  color: #ffffff;
+  color: var(--color-on-accent);
 }
 
 /* Scrollbar */
@@ -148,6 +150,30 @@ button {
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--color-border-strong) transparent;
+}
+
+/* iOS: prevent auto-zoom on input focus (requires font-size >= 16px) */
+@media screen and (max-width: 767px) {
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="number"],
+  input[type="tel"],
+  input[type="url"],
+  input[type="search"],
+  input[type="date"],
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Mobile: scale down glow effects for performance */
+@media (max-width: 767px) {
+  :root {
+    --shadow-glow: 0 0 12px var(--color-accent-glow);
+    --shadow-glow-success: 0 0 8px var(--color-success-subtle);
+  }
 }
 
 /* Accessibility: reduced motion */

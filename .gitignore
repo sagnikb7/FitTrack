@@ -8,11 +8,14 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
-server/node_modules
 dist
 dist-ssr
 *.local
 .env
+
+# Lockfiles (only pnpm-lock.yaml should be committed)
+package-lock.json
+yarn.lock
 
 # Editor directories and files
 .vscode/*

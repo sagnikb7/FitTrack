@@ -13,11 +13,10 @@ export interface ExerciseDefinition {
   id: string;
   name: string;
   category: 'chest' | 'back' | 'shoulders' | 'arms' | 'legs' | 'core' | 'compound' | 'cardio';
-  isCustom: boolean;
 }
 
 export interface PlannedSet {
-  targetReps: string; // e.g. "8-10" or "12"
+  targetReps: number;
   targetWeight?: number; // optional, in kg
 }
 
@@ -80,5 +79,3 @@ export interface WorkoutLogEntry {
 export type DayOfWeek = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 export const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
-
-export const MAX_EXERCISES_PER_DAY = 15;

@@ -49,10 +49,6 @@ const SearchSelect: React.FC<SearchSelectProps> = ({
     return map;
   }, [filtered]);
 
-  const showCustom =
-    query.trim() !== '' &&
-    !options.some((o) => o.label.toLowerCase() === query.trim().toLowerCase());
-
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (
@@ -70,15 +66,6 @@ const SearchSelect: React.FC<SearchSelectProps> = ({
     onChange(val);
     setQuery('');
     setIsOpen(false);
-  };
-
-  const handleCustom = () => {
-    const trimmed = query.trim();
-    if (trimmed) {
-      onChange(trimmed);
-      setQuery('');
-      setIsOpen(false);
-    }
   };
 
   const handleFocus = () => {
@@ -110,7 +97,7 @@ const SearchSelect: React.FC<SearchSelectProps> = ({
       </div>
       {isOpen && (
         <div className={styles.dropdown}>
-          {filtered.length === 0 && !showCustom && (
+          {filtered.length === 0 && (
             <div className={styles.noResults}>No results found</div>
           )}
           {Array.from(grouped.entries()).map(([category, items]) => (
@@ -130,15 +117,6 @@ const SearchSelect: React.FC<SearchSelectProps> = ({
               ))}
             </React.Fragment>
           ))}
-          {showCustom && (
-            <button
-              type="button"
-              className={styles.optionCustom}
-              onClick={handleCustom}
-            >
-              Add custom: &quot;{query.trim()}&quot;
-            </button>
-          )}
         </div>
       )}
     </div>

@@ -1,7 +1,61 @@
 .page {
   padding: var(--space-lg) var(--space-md);
-  max-width: 600px;
+  max-width: var(--content-width);
   margin: 0 auto;
+}
+
+.filterChips {
+  display: flex;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.filterChips::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  flex-shrink: 0;
+  padding: var(--space-xs) var(--space-md);
+  min-height: var(--touch-target-min);
+  display: inline-flex;
+  align-items: center;
+  border: var(--glass-border-strong);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  color: var(--color-text-secondary);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--transition-fast),
+    color var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+  white-space: nowrap;
+}
+
+.chip:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.chipActive {
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
+  border-color: var(--color-accent);
+  font-weight: 700;
+  box-shadow: var(--shadow-glow);
+}
+
+.chipActive:hover {
+  background-color: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
 }
 
 .logList {
@@ -83,4 +137,17 @@
   font-size: var(--text-xs);
   color: var(--color-danger);
   font-weight: 600;
+}
+
+/* Desktop: 2-column log list */
+@media (min-width: 768px) {
+  .page {
+    max-width: var(--content-width-wide);
+  }
+
+  .logList {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-sm);
+  }
 }

@@ -1,32 +1,594 @@
 [
-  { "id": "bicep-curls", "name": "Bicep Curls", "category": "arms", "isCustom": false },
-  { "id": "weighted-squats", "name": "Weighted Squats", "category": "legs", "isCustom": false },
-  { "id": "bench-press", "name": "Bench Press", "category": "chest", "isCustom": false },
-  { "id": "deadlift", "name": "Deadlift", "category": "compound", "isCustom": false },
-  { "id": "shoulder-press", "name": "Shoulder Press", "category": "shoulders", "isCustom": false },
-  { "id": "lat-pulldown", "name": "Lat Pulldown", "category": "back", "isCustom": false },
-  { "id": "pull-ups", "name": "Pull Ups", "category": "back", "isCustom": false },
-  { "id": "push-ups", "name": "Push Ups", "category": "chest", "isCustom": false },
-  { "id": "leg-press", "name": "Leg Press", "category": "legs", "isCustom": false },
-  { "id": "lunges", "name": "Lunges", "category": "legs", "isCustom": false },
-  { "id": "romanian-deadlift", "name": "Romanian Deadlift", "category": "compound", "isCustom": false },
-  { "id": "tricep-pushdown", "name": "Tricep Pushdown", "category": "arms", "isCustom": false },
-  { "id": "hammer-curls", "name": "Hammer Curls", "category": "arms", "isCustom": false },
-  { "id": "incline-bench-press", "name": "Incline Bench Press", "category": "chest", "isCustom": false },
-  { "id": "chest-fly", "name": "Chest Fly", "category": "chest", "isCustom": false },
-  { "id": "seated-row", "name": "Seated Row", "category": "back", "isCustom": false },
-  { "id": "dumbbell-row", "name": "Dumbbell Row", "category": "back", "isCustom": false },
-  { "id": "lateral-raise", "name": "Lateral Raise", "category": "shoulders", "isCustom": false },
-  { "id": "leg-extension", "name": "Leg Extension", "category": "legs", "isCustom": false },
-  { "id": "leg-curl", "name": "Leg Curl", "category": "legs", "isCustom": false },
-  { "id": "calf-raises", "name": "Calf Raises", "category": "legs", "isCustom": false },
-  { "id": "plank", "name": "Plank", "category": "core", "isCustom": false },
-  { "id": "crunches", "name": "Crunches", "category": "core", "isCustom": false },
-  { "id": "hanging-leg-raises", "name": "Hanging Leg Raises", "category": "core", "isCustom": false },
-  { "id": "hip-thrust", "name": "Hip Thrust", "category": "legs", "isCustom": false },
-  { "id": "bulgarian-split-squat", "name": "Bulgarian Split Squat", "category": "legs", "isCustom": false },
-  { "id": "cable-row", "name": "Cable Row", "category": "back", "isCustom": false },
-  { "id": "face-pull", "name": "Face Pull", "category": "shoulders", "isCustom": false },
-  { "id": "pec-deck", "name": "Pec Deck", "category": "chest", "isCustom": false },
-  { "id": "overhead-tricep-extension", "name": "Overhead Tricep Extension", "category": "arms", "isCustom": false }
+  {
+    "id": "bicep-curl",
+    "name": "Bicep Curl",
+    "category": "arms",
+    "tags": [
+      "isolation",
+      "biceps",
+      "dumbbell",
+      "barbell",
+      "upper-body"
+    ]
+  },
+  {
+    "id": "hammer-curl",
+    "name": "Hammer Curl",
+    "category": "arms",
+    "tags": [
+      "isolation",
+      "biceps",
+      "brachialis",
+      "dumbbell",
+      "upper-body"
+    ]
+  },
+  {
+    "id": "preacher-curl",
+    "name": "Preacher Curl",
+    "category": "arms",
+    "tags": [
+      "isolation",
+      "biceps",
+      "machine",
+      "ez-bar",
+      "upper-body"
+    ]
+  },
+  {
+    "id": "tricep-pushdown",
+    "name": "Tricep Pushdown",
+    "category": "arms",
+    "tags": [
+      "isolation",
+      "triceps",
+      "cable",
+      "upper-body"
+    ]
+  },
+  {
+    "id": "overhead-tricep-extension",
+    "name": "Overhead Tricep Extension",
+    "category": "arms",
+    "tags": [
+      "isolation",
+      "triceps",
+      "dumbbell",
+      "cable",
+      "upper-body"
+    ]
+  },
+  {
+    "id": "skull-crusher",
+    "name": "Skull Crusher",
+    "category": "arms",
+    "tags": [
+      "isolation",
+      "triceps",
+      "ez-bar",
+      "barbell",
+      "upper-body"
+    ]
+  },
+  {
+    "id": "bench-press",
+    "name": "Bench Press",
+    "category": "chest",
+    "tags": [
+      "compound",
+      "chest",
+      "triceps",
+      "front-delts",
+      "barbell",
+      "upper-body"
+    ]
+  },
+  {
+    "id": "incline-bench-press",
+    "name": "Incline Bench Press",
+    "category": "chest",
+    "tags": [
+      "compound",
+      "upper-chest",
+      "triceps",
+      "front-delts",
+      "barbell",
+      "upper-body"
+    ]
+  },
+  {
+    "id": "dumbbell-bench-press",
+    "name": "Dumbbell Bench Press",
+    "category": "chest",
+    "tags": [
+      "compound",
+      "chest",
+      "triceps",
+      "front-delts",
+      "dumbbell",
+      "upper-body"
+    ]
+  },
+  {
+    "id": "incline-dumbbell-press",
+    "name": "Incline Dumbbell Press",
+    "category": "chest",
+    "tags": [
+      "compound",
+      "upper-chest",
+      "triceps",
+      "front-delts",
+      "dumbbell",
+      "upper-body"
+    ]
+  },
+  {
+    "id": "chest-fly",
+    "name": "Chest Fly",
+    "category": "chest",
+    "tags": [
+      "isolation",
+      "chest",
+      "stretch",
+      "dumbbell",
+      "cable",
+      "upper-body"
+    ]
+  },
+  {
+    "id": "pec-deck",
+    "name": "Pec Deck",
+    "category": "chest",
+    "tags": [
+      "isolation",
+      "chest",
+      "machine",
+      "upper-body"
+    ]
+  },
+  {
+    "id": "push-up",
+    "name": "Push Up",
+    "category": "chest",
+    "tags": [
+      "compound",
+      "bodyweight",
+      "chest",
+      "triceps",
+      "front-delts",
+      "upper-body"
+    ]
+  },
+  {
+    "id": "dips",
+    "name": "Dips",
+    "category": "chest",
+    "tags": [
+      "compound",
+      "bodyweight",
+      "chest",
+      "triceps",
+      "lower-chest",
+      "upper-body"
+    ]
+  },
+  {
+    "id": "lat-pulldown",
+    "name": "Lat Pulldown",
+    "category": "back",
+    "tags": [
+      "compound",
+      "lats",
+      "biceps",
+      "machine",
+      "cable",
+      "upper-body"
+    ]
+  },
+  {
+    "id": "pull-up",
+    "name": "Pull Up",
+    "category": "back",
+    "tags": [
+      "compound",
+      "bodyweight",
+      "lats",
+      "biceps",
+      "upper-body"
+    ]
+  },
+  {
+    "id": "seated-row",
+    "name": "Seated Row",
+    "category": "back",
+    "tags": [
+      "compound",
+      "mid-back",
+      "lats",
+      "biceps",
+      "machine",
+      "cable",
+      "upper-body"
+    ]
+  },
+  {
+    "id": "cable-row",
+    "name": "Cable Row",
+    "category": "back",
+    "tags": [
+      "compound",
+      "mid-back",
+      "lats",
+      "biceps",
+      "cable",
+      "upper-body"
+    ]
+  },
+  {
+    "id": "dumbbell-row",
+    "name": "Dumbbell Row",
+    "category": "back",
+    "tags": [
+      "compound",
+      "lats",
+      "mid-back",
+      "biceps",
+      "dumbbell",
+      "upper-body"
+    ]
+  },
+  {
+    "id": "barbell-row",
+    "name": "Barbell Row",
+    "category": "back",
+    "tags": [
+      "compound",
+      "lats",
+      "mid-back",
+      "rear-delts",
+      "barbell",
+      "upper-body"
+    ]
+  },
+  {
+    "id": "t-bar-row",
+    "name": "T-Bar Row",
+    "category": "back",
+    "tags": [
+      "compound",
+      "mid-back",
+      "lats",
+      "rear-delts",
+      "machine",
+      "barbell",
+      "upper-body"
+    ]
+  },
+  {
+    "id": "shoulder-press",
+    "name": "Shoulder Press",
+    "category": "shoulders",
+    "tags": [
+      "compound",
+      "shoulders",
+      "front-delts",
+      "triceps",
+      "machine",
+      "dumbbell",
+      "upper-body"
+    ]
+  },
+  {
+    "id": "overhead-press",
+    "name": "Overhead Press",
+    "category": "shoulders",
+    "tags": [
+      "compound",
+      "shoulders",
+      "front-delts",
+      "triceps",
+      "barbell",
+      "upper-body"
+    ]
+  },
+  {
+    "id": "lateral-raise",
+    "name": "Lateral Raise",
+    "category": "shoulders",
+    "tags": [
+      "isolation",
+      "side-delts",
+      "dumbbell",
+      "cable",
+      "upper-body"
+    ]
+  },
+  {
+    "id": "rear-delt-fly",
+    "name": "Rear Delt Fly",
+    "category": "shoulders",
+    "tags": [
+      "isolation",
+      "rear-delts",
+      "upper-back",
+      "dumbbell",
+      "machine",
+      "upper-body"
+    ]
+  },
+  {
+    "id": "face-pull",
+    "name": "Face Pull",
+    "category": "shoulders",
+    "tags": [
+      "isolation",
+      "rear-delts",
+      "traps",
+      "upper-back",
+      "cable",
+      "upper-body"
+    ]
+  },
+  {
+    "id": "arnold-press",
+    "name": "Arnold Press",
+    "category": "shoulders",
+    "tags": [
+      "compound",
+      "shoulders",
+      "front-delts",
+      "side-delts",
+      "triceps",
+      "dumbbell",
+      "upper-body"
+    ]
+  },
+  {
+    "id": "squat",
+    "name": "Squat",
+    "category": "legs",
+    "tags": [
+      "compound",
+      "quads",
+      "glutes",
+      "hamstrings",
+      "barbell",
+      "lower-body"
+    ]
+  },
+  {
+    "id": "front-squat",
+    "name": "Front Squat",
+    "category": "legs",
+    "tags": [
+      "compound",
+      "quads",
+      "glutes",
+      "core",
+      "barbell",
+      "lower-body"
+    ]
+  },
+  {
+    "id": "goblet-squat",
+    "name": "Goblet Squat",
+    "category": "legs",
+    "tags": [
+      "compound",
+      "quads",
+      "glutes",
+      "core",
+      "dumbbell",
+      "kettlebell",
+      "lower-body"
+    ]
+  },
+  {
+    "id": "leg-press",
+    "name": "Leg Press",
+    "category": "legs",
+    "tags": [
+      "compound",
+      "quads",
+      "glutes",
+      "hamstrings",
+      "machine",
+      "lower-body"
+    ]
+  },
+  {
+    "id": "lunge",
+    "name": "Lunge",
+    "category": "legs",
+    "tags": [
+      "compound",
+      "unilateral",
+      "quads",
+      "glutes",
+      "hamstrings",
+      "lower-body"
+    ]
+  },
+  {
+    "id": "walking-lunge",
+    "name": "Walking Lunge",
+    "category": "legs",
+    "tags": [
+      "compound",
+      "unilateral",
+      "quads",
+      "glutes",
+      "hamstrings",
+      "dumbbell",
+      "lower-body"
+    ]
+  },
+  {
+    "id": "bulgarian-split-squat",
+    "name": "Bulgarian Split Squat",
+    "category": "legs",
+    "tags": [
+      "compound",
+      "unilateral",
+      "quads",
+      "glutes",
+      "balance",
+      "dumbbell",
+      "lower-body"
+    ]
+  },
+  {
+    "id": "leg-extension",
+    "name": "Leg Extension",
+    "category": "legs",
+    "tags": [
+      "isolation",
+      "quads",
+      "machine",
+      "lower-body"
+    ]
+  },
+  {
+    "id": "leg-curl",
+    "name": "Leg Curl",
+    "category": "legs",
+    "tags": [
+      "isolation",
+      "hamstrings",
+      "machine",
+      "lower-body"
+    ]
+  },
+  {
+    "id": "calf-raise",
+    "name": "Calf Raise",
+    "category": "legs",
+    "tags": [
+      "isolation",
+      "calves",
+      "machine",
+      "bodyweight",
+      "lower-body"
+    ]
+  },
+  {
+    "id": "seated-calf-raise",
+    "name": "Seated Calf Raise",
+    "category": "legs",
+    "tags": [
+      "isolation",
+      "calves",
+      "soleus",
+      "machine",
+      "lower-body"
+    ]
+  },
+  {
+    "id": "hip-thrust",
+    "name": "Hip Thrust",
+    "category": "legs",
+    "tags": [
+      "compound",
+      "glutes",
+      "hamstrings",
+      "barbell",
+      "lower-body"
+    ]
+  },
+  {
+    "id": "romanian-deadlift",
+    "name": "Romanian Deadlift",
+    "category": "legs",
+    "tags": [
+      "compound",
+      "hamstrings",
+      "glutes",
+      "posterior-chain",
+      "barbell",
+      "lower-body"
+    ]
+  },
+  {
+    "id": "deadlift",
+    "name": "Deadlift",
+    "category": "legs",
+    "tags": [
+      "compound",
+      "posterior-chain",
+      "glutes",
+      "hamstrings",
+      "back",
+      "barbell",
+      "full-body"
+    ]
+  },
+  {
+    "id": "plank",
+    "name": "Plank",
+    "category": "core",
+    "tags": [
+      "isometric",
+      "core",
+      "bodyweight",
+      "stability"
+    ]
+  },
+  {
+    "id": "crunch",
+    "name": "Crunch",
+    "category": "core",
+    "tags": [
+      "isolation",
+      "abs",
+      "bodyweight",
+      "core"
+    ]
+  },
+  {
+    "id": "hanging-leg-raise",
+    "name": "Hanging Leg Raise",
+    "category": "core",
+    "tags": [
+      "compound",
+      "abs",
+      "hip-flexors",
+      "bodyweight",
+      "core"
+    ]
+  },
+  {
+    "id": "cable-crunch",
+    "name": "Cable Crunch",
+    "category": "core",
+    "tags": [
+      "isolation",
+      "abs",
+      "cable",
+      "core"
+    ]
+  },
+  {
+    "id": "russian-twist",
+    "name": "Russian Twist",
+    "category": "core",
+    "tags": [
+      "rotation",
+      "obliques",
+      "abs",
+      "bodyweight",
+      "core"
+    ]
+  },
+  {
+    "id": "ab-wheel-rollout",
+    "name": "Ab Wheel Rollout",
+    "category": "core",
+    "tags": [
+      "compound",
+      "abs",
+      "stability",
+      "bodyweight",
+      "core"
+    ]
+  }
 ]

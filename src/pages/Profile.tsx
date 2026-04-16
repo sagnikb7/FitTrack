@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { Scale, UserRound, Cake, CalendarCheck, Pencil, LogOut } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import type { UserProfile } from '../types';
@@ -177,7 +178,8 @@ const Profile: React.FC<ProfileProps> = ({ navigate: _navigate }) => {
         )}
 
         {!isOnboarding && (
-          <div className={styles.editArea}>
+          <div className={styles.formHeader}>
+            <h2 className={styles.formTitle}>Edit Profile</h2>
             <Button variant="ghost" size="sm" onClick={handleCancel}>
               Cancel
             </Button>
@@ -255,50 +257,73 @@ const Profile: React.FC<ProfileProps> = ({ navigate: _navigate }) => {
   }
 
   // Show profile display
+  const initials = `${profile!.firstName[0]}${profile!.lastName[0]}`.toUpperCase();
+
   return (
     <div className={styles.page}>
       {showSuccess && (
-        <div className={styles.successMessage}>Saved!</div>
+        <div className={styles.toast}>Saved!</div>
       )}
 
-      <div className={styles.editArea}>
-        <Button variant="ghost" size="sm" onClick={handleEdit}>
-          Edit
-        </Button>
-      </div>
-
       <Card className={styles.profileCard} variant="elevated">
-        <h1 className={styles.profileName}>
-          {profile!.firstName} {profile!.lastName}
-        </h1>
+        <div className={styles.profileHeader}>
+          <div className={styles.avatar}>
+            <span className={styles.avatarText}>{initials}</span>
+          </div>
+          <div className={styles.profileHeaderText}>
+            <h1 className={styles.profileName}>
+              {profile!.firstName} {profile!.lastName}
+            </h1>
+            <span className={styles.memberSince}>
+              <CalendarCheck size={13} />
+              Member since {formatDisplayDate(profile!.createdAt.split('T')[0])}
+            </span>
+          </div>
+          <button className={styles.editButton} onClick={handleEdit} aria-label="Edit profile">
+            <Pencil size={16} />
+          </button>
+        </div>
+
+        <div className={styles.divider} />
+
         <div className={styles.infoGrid}>
           <div className={styles.infoItem}>
-            <span className={styles.infoLabel}>Weight</span>
-            <span className={styles.infoValue}>{profile!.weight} kg</span>
+            <div className={styles.infoIconWrap}>
+              <Scale size={16} />
+            </div>
+            <div className={styles.infoText}>
+              <span className={styles.infoLabel}>Weight</span>
+              <span className={styles.infoValueMono}>{profile!.weight} kg</span>
+            </div>
           </div>
           <div className={styles.infoItem}>
-            <span className={styles.infoLabel}>Gender</span>
-            <span className={styles.infoValue}>
-              {formatGender(profile!.gender)}
-            </span>
+            <div className={styles.infoIconWrap}>
+              <UserRound size={16} />
+            </div>
+            <div className={styles.infoText}>
+              <span className={styles.infoLabel}>Gender</span>
+              <span className={styles.infoValue}>
+                {formatGender(profile!.gender)}
+              </span>
+            </div>
           </div>
           <div className={styles.infoItem}>
-            <span className={styles.infoLabel}>Date of Birth</span>
-            <span className={styles.infoValue}>
-              {formatDisplayDate(profile!.dob)}
-            </span>
-          </div>
-          <div className={styles.infoItem}>
-            <span className={styles.infoLabel}>Member Since</span>
-            <span className={styles.infoValue}>
-              {formatDisplayDate(profile!.createdAt.split('T')[0])}
-            </span>
+            <div className={styles.infoIconWrap}>
+              <Cake size={16} />
+            </div>
+            <div className={styles.infoText}>
+              <span className={styles.infoLabel}>Date of Birth</span>
+              <span className={styles.infoValue}>
+                {formatDisplayDate(profile!.dob)}
+              </span>
+            </div>
           </div>
         </div>
       </Card>
 
       <div className={styles.logoutSection}>
         <Button variant="danger" fullWidth onClick={logout}>
+          <LogOut size={16} />
           Log Out
         </Button>
       </div>

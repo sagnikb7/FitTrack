@@ -4,7 +4,7 @@ import { GENDERS, EXERCISE_CATEGORIES } from '../../constants.js';
 // --- Shared sub-schemas ---
 
 const plannedSetSchema = Joi.object({
-  targetReps: Joi.string().required(),
+  targetReps: Joi.number().integer().positive().required(),
   targetWeight: Joi.number().positive().allow(null).optional(),
 });
 
@@ -47,11 +47,6 @@ export const profileUpdateSchema = Joi.object({
   gender: Joi.string().valid(...GENDERS).required(),
 });
 
-export const customExerciseSchema = Joi.object({
-  name: Joi.string().trim().required(),
-  category: Joi.string().valid(...EXERCISE_CATEGORIES).required(),
-});
-
 export const scheduleSchema = Joi.object({
   id: Joi.string().optional(),
   weekId: Joi.string().required(),
@@ -60,7 +55,10 @@ export const scheduleSchema = Joi.object({
 
 export const presetSchema = Joi.object({
   id: Joi.string().optional(),
-  name: Joi.string().trim().required(),
+  name: Joi.string().trim().pattern(/^[a-zA-Z0-9 ]+$/).max(50).required().messages({
+    'string.pattern.base': 'Preset name must contain only letters, numbers, and spaces',
+    'string.max': 'Preset name must be at most 50 characters',
+  }),
   days: Joi.array().items(dayPlanSchema).required(),
 });
 
@@ -72,4 +70,31 @@ export const workoutLogSchema = Joi.object({
   notes: Joi.string().allow('', null).optional(),
   startedAt: Joi.string().required(),
   completedAt: Joi.string().allow(null).optional(),
+});
+
+export const onboardingSchema = Joi.object({
+  firstName: Joi.string().trim().max(50).required().messages({
+    'any.required': 'First name is required',
+    'string.max': 'First name must be at most 50 characters',
+  }),
+  lastName: Joi.string().trim().max(50).required().messages({
+    'any.required': 'Last name is required',
+    'string.max': 'Last name must be at most 50 characters',
+  }),
+  dob: Joi.date().iso().max('now').required().messages({
+    'any.required': 'Date of birth is required',
+    'date.max': 'Date of birth cannot be in the future',
+  }),
+  gender: Joi.string()
+    .valid(...GENDERS)
+    .required()
+    .messages({
+      'any.only': 'Gender must be male, female, other, or prefer-not-to-say',
+      'any.required': 'Gender is required',
+    }),
+  weight: Joi.number().positive().max(500).required().messages({
+    'any.required': 'Weight is required',
+    'number.positive': 'Weight must be a positive number',
+    'number.max': 'Weight must be at most 500 kg',
+  }),
 });

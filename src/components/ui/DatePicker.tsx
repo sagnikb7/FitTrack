@@ -10,6 +10,7 @@ interface DatePickerProps {
   error?: string;
   required?: boolean;
   placeholder?: string;
+  minDate?: Date;
   maxDate?: Date;
 }
 
@@ -20,6 +21,7 @@ const DatePicker: React.FC<DatePickerProps> = ({
   error,
   required,
   placeholder = 'Select date',
+  minDate,
   maxDate,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -90,14 +92,22 @@ const DatePicker: React.FC<DatePickerProps> = ({
             selected={selectedDate}
             onSelect={handleDaySelect}
             defaultMonth={selectedDate}
-            disabled={maxDate ? { after: maxDate } : undefined}
+            captionLayout="dropdown"
+            hideNavigation
+            startMonth={minDate ?? new Date(1920, 0)}
+            endMonth={maxDate ?? new Date()}
+            disabled={[
+              ...(minDate ? [{ before: minDate }] : []),
+              ...(maxDate ? [{ after: maxDate }] : []),
+            ]}
             classNames={{
               root: styles.calendar,
               months: styles.months,
               month_caption: styles.monthCaption,
-              nav: styles.nav,
-              button_previous: styles.navButton,
-              button_next: styles.navButton,
+              caption_label: styles.captionLabelHidden,
+              dropdowns: styles.dropdowns,
+              dropdown_root: styles.dropdownRoot,
+              dropdown: styles.dropdownSelect,
               weekdays: styles.weekdays,
               weekday: styles.weekday,
               weeks: styles.weeks,

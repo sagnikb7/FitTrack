@@ -1,17 +1,10 @@
 import { Router } from 'express';
-import User from '../../auth/models/User.js';
-import { profileUpdateSchema } from '../validation/schemas.js';
+import { profileUpdateSchema, onboardingSchema } from '../validation/schemas.js';
+import { validate } from '../validation/helper.js';
 
-function validate(schema) {
-  return (req, res, next) => {
-    const { error, value } = schema.validate(req.body, { abortEarly: false, stripUnknown: true });
-    if (error) {
-      const messages = error.details.map((d) => d.message);
-      return res.status(400).json({ error: messages.join(', ') });
-    }
-    req.body = value;
-    next();
-  };
+function capitalize(str) {
+  if (!str) return str;
+  return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
 }
 
 function userToProfile(user) {
@@ -27,35 +20,54 @@ function userToProfile(user) {
   };
 }
 
-const router = Router();
+export function createProfileRoutes(User) {
+  const router = Router();
 
-// GET /api/data/profile
-router.get('/', async (req, res) => {
-  try {
-    const user = await User.findById(req.user._id);
-    if (!user) return res.status(404).json({ error: 'User not found' });
-    res.json(userToProfile(user));
-  } catch {
-    res.status(500).json({ error: 'Server error' });
-  }
-});
+  // GET /api/data/profile
+  router.get('/', async (req, res) => {
+    try {
+      const user = await User.findById(req.user._id);
+      if (!user) return res.status(404).json({ error: 'User not found' });
+      res.json(userToProfile(user));
+    } catch {
+      res.status(500).json({ error: 'Server error' });
+    }
+  });
 
-// PUT /api/data/profile
-router.put('/', validate(profileUpdateSchema), async (req, res) => {
-  try {
-    const { firstName, lastName, weight, dob, gender } = req.body;
+  // PUT /api/data/profile
+  router.put('/', validate(profileUpdateSchema), async (req, res) => {
+    try {
+      const { firstName, lastName, weight, dob, gender } = req.body;
 
-    const user = await User.findByIdAndUpdate(
-      req.user._id,
-      { firstName, lastName, weight, dob: new Date(dob), gender },
-      { new: true, runValidators: true }
-    );
+      const user = await User.findByIdAndUpdate(
+        req.user._id,
+        { firstName: capitalize(firstName), lastName: capitalize(lastName), weight, dob: new Date(dob), gender },
+        { new: true, runValidators: true }
+      );
 
-    if (!user) return res.status(404).json({ error: 'User not found' });
-    res.json(userToProfile(user));
-  } catch {
-    res.status(500).json({ error: 'Server error' });
-  }
-});
+      if (!user) return res.status(404).json({ error: 'User not found' });
+      res.json(userToProfile(user));
+    } catch {
+      res.status(500).json({ error: 'Server error' });
+    }
+  });
 
-export default router;
+  // POST /api/data/profile/onboarding
+  router.post('/onboarding', validate(onboardingSchema), async (req, res) => {
+    try {
+      const { firstName, lastName, dob, gender, weight } = req.body;
+
+      const user = await User.findByIdAndUpdate(
+        req.user._id,
+        { firstName: capitalize(firstName), lastName: capitalize(lastName), dob, gender, weight, onboardingComplete: true },
+        { new: true, runValidators: true }
+      );
+
+      res.json({ user: user.toSafeObject() });
+    } catch {
+      res.status(500).json({ error: 'Server error' });
+    }
+  });
+
+  return router;
+}

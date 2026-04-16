@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
-import { authApi } from '../utils/api';
+import { authApi, dataApi } from '../utils/api';
 
 interface AuthUser {
   id: string;
@@ -19,6 +19,7 @@ interface OnboardingData {
   lastName: string;
   dob: string;
   gender: string;
+  weight: number;
 }
 
 interface AuthContextValue {
@@ -72,7 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const completeOnboarding = useCallback(async (onboardingData: OnboardingData): Promise<string | null> => {
-    const { data, error } = await authApi.completeOnboarding(onboardingData);
+    const { data, error } = await dataApi.completeOnboarding(onboardingData);
     if (error) return error;
     if (data && (data as { user?: AuthUser }).user) {
       setUser((data as { user: AuthUser }).user);

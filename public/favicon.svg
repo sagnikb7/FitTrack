@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
-  <rect width="32" height="32" rx="6" fill="#0a0a0a"/>
-  <text x="4" y="23" font-family="Arial, sans-serif" font-weight="700" font-size="18" fill="#dc2626">F</text>
-  <text x="14" y="23" font-family="Arial, sans-serif" font-weight="700" font-size="18" fill="#ffffff">T</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <circle cx="256" cy="256" r="256" fill="#0a0a0a"/>
+  <circle cx="256" cy="256" r="244" fill="none" stroke="#dc2626" stroke-width="2.5" opacity="0.2"/>
+  <path d="M180,140 h160 v36 h-124 v60 h88 v32 h-88 v104 h-36 z" fill="#dc2626"/>
 </svg>

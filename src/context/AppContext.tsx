@@ -6,7 +6,6 @@ import defaultExercises from '../data/exercises.json';
 interface AppState {
   profile: UserProfile | null;
   exercises: ExerciseDefinition[];
-  customExercises: ExerciseDefinition[];
   schedules: WeeklySchedule[];
   presets: WeeklyPreset[];
   workoutLogs: WorkoutLogEntry[];
@@ -15,8 +14,6 @@ interface AppState {
 
 interface AppContextValue extends AppState {
   saveProfile: (profile: UserProfile) => Promise<void>;
-  addCustomExercise: (exercise: ExerciseDefinition) => Promise<void>;
-  removeCustomExercise: (id: string) => Promise<void>;
   getAllExercises: () => ExerciseDefinition[];
   saveSchedule: (schedule: WeeklySchedule) => Promise<void>;
   deleteSchedule: (id: string) => Promise<void>;
@@ -25,7 +22,16 @@ interface AppContextValue extends AppState {
   deletePreset: (id: string) => Promise<void>;
   saveWorkoutLog: (entry: WorkoutLogEntry) => Promise<void>;
   deleteWorkoutLog: (id: string) => Promise<void>;
+  loadWorkoutLogs: (from?: string, to?: string) => Promise<void>;
   refreshData: () => Promise<void>;
+}
+
+function getCurrentMonthRange(): { from: string; to: string } {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const lastDay = new Date(year, now.getMonth() + 1, 0).getDate();
+  return { from: `${year}-${month}-01`, to: `${year}-${month}-${String(lastDay).padStart(2, '0')}` };
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -34,7 +40,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>({
     profile: null,
     exercises: defaultExercises as ExerciseDefinition[],
-    customExercises: [],
     schedules: [],
     presets: [],
     workoutLogs: [],
@@ -43,18 +48,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const loadAllData = useCallback(async () => {
     try {
-      const [profileRes, customsRes, schedulesRes, presetsRes, logsRes] = await Promise.all([
+      const monthRange = getCurrentMonthRange();
+      const [profileRes, schedulesRes, presetsRes, logsRes] = await Promise.all([
         dataApi.getProfile(),
-        dataApi.getCustomExercises(),
         dataApi.getSchedules(),
         dataApi.getPresets(),
-        dataApi.getWorkoutLogs(),
+        dataApi.getWorkoutLogs(monthRange),
       ]);
 
       setState(prev => ({
         ...prev,
         profile: profileRes.data ?? null,
-        customExercises: customsRes.data ?? [],
         schedules: schedulesRes.data ?? [],
         presets: presetsRes.data ?? [],
         workoutLogs: (logsRes.data ?? []).sort((a, b) => b.date.localeCompare(a.date)),
@@ -83,30 +87,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const addCustomExercise = useCallback(async (exercise: ExerciseDefinition) => {
-    const { data } = await dataApi.createCustomExercise({
-      name: exercise.name,
-      category: exercise.category,
-    });
-    if (data) {
-      setState(prev => ({
-        ...prev,
-        customExercises: [...prev.customExercises.filter(e => e.id !== data.id), data],
-      }));
-    }
-  }, []);
-
-  const removeCustomExercise = useCallback(async (id: string) => {
-    await dataApi.deleteCustomExercise(id);
-    setState(prev => ({
-      ...prev,
-      customExercises: prev.customExercises.filter(e => e.id !== id),
-    }));
-  }, []);
-
   const getAllExercises = useCallback((): ExerciseDefinition[] => {
-    return [...state.exercises, ...state.customExercises];
-  }, [state.exercises, state.customExercises]);
+    return state.exercises;
+  }, [state.exercises]);
 
   const saveSchedule = useCallback(async (schedule: WeeklySchedule) => {
     const { data } = await dataApi.saveSchedule({
@@ -134,8 +117,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [state.schedules]);
 
   const savePreset = useCallback(async (preset: WeeklyPreset) => {
+    // Only send id for existing presets (MongoDB ObjectIds), not new ones (client UUIDs)
+    const existing = state.presets.some(p => p.id === preset.id);
     const { data } = await dataApi.savePreset({
-      id: preset.id,
+      id: existing ? preset.id : undefined,
       name: preset.name,
       days: preset.days,
     });
@@ -145,7 +130,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         presets: [...prev.presets.filter(p => p.id !== data.id), data],
       }));
     }
-  }, []);
+  }, [state.presets]);
 
   const deletePreset = useCallback(async (id: string) => {
     await dataApi.deletePreset(id);
@@ -153,6 +138,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
       ...prev,
       presets: prev.presets.filter(p => p.id !== id),
     }));
+  }, []);
+
+  const loadWorkoutLogs = useCallback(async (from?: string, to?: string) => {
+    const range = from || to ? { from, to } : getCurrentMonthRange();
+    const { data } = await dataApi.getWorkoutLogs(range);
+    if (data) {
+      setState(prev => ({
+        ...prev,
+        workoutLogs: data.sort((a, b) => b.date.localeCompare(a.date)),
+      }));
+    }
   }, []);
 
   const saveWorkoutLog = useCallback(async (entry: WorkoutLogEntry) => {
@@ -184,8 +180,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const value: AppContextValue = {
     ...state,
     saveProfile,
-    addCustomExercise,
-    removeCustomExercise,
     getAllExercises,
     saveSchedule,
     deleteSchedule,
@@ -194,6 +188,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     deletePreset,
     saveWorkoutLog,
     deleteWorkoutLog,
+    loadWorkoutLogs,
     refreshData: loadAllData,
   };
 

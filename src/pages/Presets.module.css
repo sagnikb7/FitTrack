@@ -1,6 +1,6 @@
 .page {
   padding: var(--space-lg) var(--space-md);
-  max-width: 600px;
+  max-width: var(--content-width);
   margin: 0 auto;
 }
 
@@ -175,4 +175,17 @@
 .confirmActions {
   display: flex;
   gap: var(--space-sm);
+}
+
+/* Desktop: wider viewport, day grid */
+@media (min-width: 768px) {
+  .page {
+    max-width: var(--content-width-wide);
+  }
+
+  .dayDetails {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-md);
+  }
 }
