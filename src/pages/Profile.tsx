@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Scale, UserRound, Cake, CalendarCheck, Pencil, LogOut } from 'lucide-react';
+import { Scale, UserRound, Cake, CalendarCheck, Pencil, LogOut, Share2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAuth } from '../context/AuthContext';
 import type { UserProfile } from '../types';
@@ -9,6 +9,7 @@ import DatePicker from '../components/ui/DatePicker';
 import Input from '../components/ui/Input';
 import Select from '../components/ui/Select';
 import Card from '../components/ui/Card';
+import ShareCard from '../components/ShareCard';
 import styles from './Profile.module.css';
 
 interface ProfileProps {
@@ -44,6 +45,7 @@ const Profile: React.FC<ProfileProps> = ({ navigate: _navigate }) => {
 
   const [editing, setEditing] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+  const [showShareCard, setShowShareCard] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
 
   const isOnboarding = !profile;
@@ -321,12 +323,19 @@ const Profile: React.FC<ProfileProps> = ({ navigate: _navigate }) => {
         </div>
       </Card>
 
+      <Button variant="secondary" fullWidth onClick={() => setShowShareCard(true)}>
+        <Share2 size={16} />
+        Share Stats
+      </Button>
+
       <div className={styles.logoutSection}>
         <Button variant="danger" fullWidth onClick={logout}>
           <LogOut size={16} />
           Log Out
         </Button>
       </div>
+
+      <ShareCard open={showShareCard} onClose={() => setShowShareCard(false)} />
     </div>
   );
 };
