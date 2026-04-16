@@ -50,16 +50,18 @@ export function configureAuth(app, options) {
   const User = mongoose.model('User', userSchema);
 
   // Session with MongoDB store
+  const isProd = process.env.NODE_ENV === 'production';
   app.use(
     session({
       secret: sessionSecret,
       resave: false,
       saveUninitialized: false,
       store: MongoStore.create({ mongoUrl: mongoUri }),
+      proxy: isProd,
       cookie: {
         maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
+        secure: isProd,
         sameSite: 'lax',
       },
     })
