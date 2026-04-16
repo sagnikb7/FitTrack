@@ -25,6 +25,7 @@ import { createUserSchema } from './models/User.js';
  *     appName: 'MyApp',                            // optional, default 'App'
  *     smtp: { host, port, user, pass },             // optional
  *     mountPath: '/api/auth',                       // optional, default '/api/auth'
+ *     rateLimit: true,                              // optional, default true. false to disable, or { windowMs, max }
  *     userFields: {                                 // optional, extend User schema
  *       firstName: { type: String, default: null },
  *     },
@@ -40,6 +41,7 @@ export function configureAuth(app, options) {
     appName = 'App',
     smtp,
     mountPath = '/api/auth',
+    rateLimit = true,
     userFields = {},
   } = options;
 
@@ -74,7 +76,8 @@ export function configureAuth(app, options) {
   }
 
   // Mount auth routes
-  const authRoutes = createAuthRoutes(User, clientUrl, appName);
+  const rateLimitOpts = rateLimit === true ? {} : rateLimit || false;
+  const authRoutes = createAuthRoutes(User, clientUrl, appName, rateLimitOpts);
   app.use(mountPath, authRoutes);
 
   return User;

@@ -101,6 +101,7 @@ const User = configureAuth(app, {
   clientUrl: process.env.CLIENT_URL,
   appName: 'MyApp',                    // used in password reset emails
   smtp: { host, port, user, pass },    // optional, falls back to console.log
+  rateLimit: true,                     // optional, default true. false to disable, or { windowMs, max }
   userFields: {                        // optional, extend User schema
     firstName: { type: String, default: null },
     role: { type: String, default: 'user' },
@@ -109,6 +110,8 @@ const User = configureAuth(app, {
 ```
 
 The `userFields` option merges app-specific fields into the User schema before model compilation. The `toSafeObject()` method dynamically strips sensitive fields (password, reset tokens) and returns everything else.
+
+**Rate limiting** — public auth endpoints (register, login, forgot-password, reset-password) are rate-limited by IP. Enabled by default at 15 requests per 15 minutes per IP. In-memory fixed-window store, zero external deps. Customize via the `rateLimit` option: `true` for defaults, `false` to disable, or `{ windowMs: 60000, max: 5 }` for custom limits.
 
 **Auth API endpoints** — all under `/api/auth/`:
 

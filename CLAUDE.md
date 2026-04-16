@@ -36,9 +36,12 @@ React 19 + TypeScript + Vite SPA with an Express 5 backend. All data (users + wo
 
 The User schema is extensible via `userFields` option — app-specific fields (firstName, dob, etc.) are passed in `server/index.js` and merged into the schema before model compilation.
 
+**Rate limiting**: Built-in in-memory IP-based rate limiter on public auth endpoints (register, login, forgot-password, reset-password). Enabled by default (15 req/15 min per IP). Configure via `rateLimit` option: `true` (defaults), `false` (disable), or `{ windowMs, max }` (custom). See `server/auth/middleware/rateLimit.js`.
+
 Key files:
 - `server/auth/models/User.js` — `createUserSchema(extraFields)` factory. Auth-only fields (email, password, resetToken, resetTokenExpiry). Dynamic `toSafeObject()` strips sensitive fields.
-- `server/auth/routes/auth.routes.js` — `createAuthRoutes(User, clientUrl, appName)`. 5 endpoints: register, login, logout, me, forgot-password, reset-password.
+- `server/auth/routes/auth.routes.js` — `createAuthRoutes(User, clientUrl, appName, rateLimitOpts)`. 6 endpoints: register, login, logout, me, forgot-password, reset-password.
+- `server/auth/middleware/rateLimit.js` — `createRateLimiter({ windowMs, max })`. In-memory fixed-window, keyed by IP, zero deps.
 - `server/auth/config/passport.js` — `configurePassport(User)`. Local strategy + serialize/deserialize.
 - `server/auth/utils/mailer.js` — Nodemailer transporter. `sendResetEmail(to, resetUrl, appName)` — falls back to console.log if SMTP not configured.
 - `server/auth/utils/token.js` — crypto reset token generation + SHA-256 hashing.

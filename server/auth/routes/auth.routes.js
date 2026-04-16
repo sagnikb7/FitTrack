@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import passport from 'passport';
 import { isAuthenticated } from '../middleware/isAuthenticated.js';
+import { createRateLimiter } from '../middleware/rateLimit.js';
 import { generateResetToken, hashToken } from '../utils/token.js';
 import { sendResetEmail } from '../utils/mailer.js';
 import {
@@ -13,11 +14,20 @@ import { validate } from '../validation/helper.js';
 
 const RESET_TOKEN_EXPIRY_MS = 60 * 60 * 1000; // 1 hour
 
-export function createAuthRoutes(User, clientUrl, appName) {
+/**
+ * @param {Model}        User
+ * @param {string}       clientUrl
+ * @param {string}       appName
+ * @param {object|false} rateLimitOpts  false to disable, or { windowMs, max } to customize
+ */
+export function createAuthRoutes(User, clientUrl, appName, rateLimitOpts = {}) {
   const router = Router();
 
+  // Rate limiter for public auth endpoints (login, register, forgot/reset password)
+  const limiter = rateLimitOpts !== false ? createRateLimiter(rateLimitOpts) : [];
+
   // Register
-  router.post('/register', validate(registerSchema), async (req, res) => {
+  router.post('/register', limiter, validate(registerSchema), async (req, res) => {
     try {
       const { email, password } = req.body;
 
@@ -42,7 +52,7 @@ export function createAuthRoutes(User, clientUrl, appName) {
   });
 
   // Login
-  router.post('/login', validate(loginSchema), (req, res, next) => {
+  router.post('/login', limiter, validate(loginSchema), (req, res, next) => {
     passport.authenticate('local', (err, user, info) => {
       if (err) return res.status(500).json({ error: 'Server error' });
       if (!user) return res.status(401).json({ error: info?.message || 'Invalid credentials' });
@@ -72,7 +82,7 @@ export function createAuthRoutes(User, clientUrl, appName) {
   });
 
   // Forgot password
-  router.post('/forgot-password', validate(forgotPasswordSchema), async (req, res) => {
+  router.post('/forgot-password', limiter, validate(forgotPasswordSchema), async (req, res) => {
     try {
       const { email } = req.body;
       const user = await User.findOne({ email: email.toLowerCase() });
@@ -97,7 +107,7 @@ export function createAuthRoutes(User, clientUrl, appName) {
   });
 
   // Reset password
-  router.post('/reset-password', validate(resetPasswordSchema), async (req, res) => {
+  router.post('/reset-password', limiter, validate(resetPasswordSchema), async (req, res) => {
     try {
       const { token, password } = req.body;
 
