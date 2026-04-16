@@ -1,6 +1,7 @@
 import { config } from 'dotenv';
 import express from 'express';
 import cors from 'cors';
+import mongoose from 'mongoose';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -15,6 +16,10 @@ config({ path: path.join(__dirname, '.env') });
 const app = express();
 const PORT = process.env.PORT || 3001;
 const isProd = process.env.NODE_ENV === 'production';
+
+// Render (and similar PaaS) terminate TLS at the reverse proxy.
+// Without this, Express sees plain HTTP and won't set secure cookies.
+if (isProd) app.set('trust proxy', 1);
 
 // Body parsing
 app.use(express.json());
@@ -58,8 +63,16 @@ const User = configureAuth(app, {
 // Data routes (schedules, exercises, presets, workout logs, profile)
 configureMainRoutes(app, User);
 
-// Health check
-app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
+// Health check — Render pings this to verify the service is ready for traffic.
+// Returns 200 if MongoDB is connected, 503 otherwise (must respond within 5s).
+app.get('/api/health', async (_req, res) => {
+  try {
+    await mongoose.connection.db.admin().ping();
+    res.json({ status: 'ok' });
+  } catch {
+    res.status(503).json({ status: 'unhealthy', error: 'database unreachable' });
+  }
+});
 
 // In production, serve the built frontend
 if (isProd) {
