@@ -553,6 +553,7 @@ const WeeklyPlanner: React.FC<WeeklyPlannerProps> = ({ navigate, params }) => {
                     min={1}
                     max={20}
                     value={numSets}
+                    onFocus={(e) => e.target.select()}
                     onChange={(e) => setNumSets(Number(e.target.value) || 1)}
                   />
                 </div>
@@ -564,6 +565,7 @@ const WeeklyPlanner: React.FC<WeeklyPlannerProps> = ({ navigate, params }) => {
                     min={1}
                     max={100}
                     value={targetReps}
+                    onFocus={(e) => e.target.select()}
                     onChange={(e) => setTargetReps(Number(e.target.value) || 1)}
                   />
                 </div>
@@ -576,6 +578,7 @@ const WeeklyPlanner: React.FC<WeeklyPlannerProps> = ({ navigate, params }) => {
                     step={0.5}
                     placeholder="—"
                     value={targetWeight}
+                    onFocus={(e) => e.target.select()}
                     onChange={(e) => setTargetWeight(e.target.value)}
                   />
                 </div>
@@ -646,6 +649,7 @@ const WeeklyPlanner: React.FC<WeeklyPlannerProps> = ({ navigate, params }) => {
                     min={1}
                     max={20}
                     value={numSets}
+                    onFocus={(e) => e.target.select()}
                     onChange={(e) => setNumSets(Number(e.target.value) || 1)}
                   />
                 </div>
@@ -657,6 +661,7 @@ const WeeklyPlanner: React.FC<WeeklyPlannerProps> = ({ navigate, params }) => {
                     min={1}
                     max={100}
                     value={targetReps}
+                    onFocus={(e) => e.target.select()}
                     onChange={(e) => setTargetReps(Number(e.target.value) || 1)}
                   />
                 </div>
@@ -669,6 +674,7 @@ const WeeklyPlanner: React.FC<WeeklyPlannerProps> = ({ navigate, params }) => {
                     step={0.5}
                     placeholder="—"
                     value={targetWeight}
+                    onFocus={(e) => e.target.select()}
                     onChange={(e) => setTargetWeight(e.target.value)}
                   />
                 </div>
