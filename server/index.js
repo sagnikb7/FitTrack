@@ -1,14 +1,17 @@
-import 'dotenv/config';
+import { config } from 'dotenv';
 import express from 'express';
 import cors from 'cors';
 import path from 'path';
 import { fileURLToPath } from 'url';
+
 import { connectDB } from './core/db.js';
 import { configureAuth } from './auth/index.js';
 import { configureMainRoutes } from './main/index.js';
 import { GENDERS } from './constants.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+config({ path: path.join(__dirname, '.env') });
+
 const app = express();
 const PORT = process.env.PORT || 3001;
 const isProd = process.env.NODE_ENV === 'production';
